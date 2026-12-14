@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "ingest": "node src/scripts/ingest.js"
+    "ingest": "node src/scripts/ingest.js",
+    "prepare-model": "node src/scripts/prepareModel.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",

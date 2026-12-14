@@ -16,8 +16,24 @@ function getExtractor() {
   return extractorPromise;
 }
 
-/** Carica il modello in anticipo, così la prima ricerca non resta in attesa. */
-export const warmUp = () => getExtractor();
+/**
+ * Carica il modello in anticipo, così la prima ricerca non resta in attesa.
+ * Il primo download (circa 25 MB dal CDN di Hugging Face) a volte si interrompe:
+ * in quel caso si riprova, con un'attesa che cresce a ogni tentativo.
+ */
+export async function warmUp({ attempts = 3, delayMs = 2000 } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await getExtractor();
+    } catch (err) {
+      if (attempt >= attempts) throw err;
+      console.warn(
+        `[embedding] download non riuscito (${err.message}): nuovo tentativo ${attempt + 1}/${attempts}`,
+      );
+      await new Promise((resolve) => setTimeout(resolve, delayMs * attempt));
+    }
+  }
+}
 
 /** Ritorna un vettore normalizzato per ogni testo. */
 export async function embed(texts) {

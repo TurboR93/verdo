@@ -25,7 +25,9 @@ completo ne consuma circa 17.
 Apri http://localhost:5173. Stato del server e numero di ricette nella RAG:
 http://localhost:3001/api/health.
 
-Al primo avvio il backend scarica il modello di embedding (circa 25 MB), poi resta in cache.
+Al primo avvio il backend scarica il modello di embedding (circa 25 MB), poi resta in cache. Il
+download a volte si interrompe: il server riprova da solo. Per scaricarlo in anticipo:
+`npm run prepare-model --prefix backend`.
 
 ## I pezzi del progetto
 
@@ -137,6 +139,10 @@ In produzione il backend distribuisce anche il front end compilato: un solo serv
 2. Pubblica il progetto su GitHub.
 3. Su [render.com](https://render.com): **New → Blueprint**, scegli il repository. Render legge `render.yaml`.
 4. Inserisci `ANTHROPIC_API_KEY` e `SPOONACULAR_API_KEY` quando richiesto.
+
+La build installa le dipendenze, compila il front end e scarica il modello di embedding
+(`npm run prepare-model`): online il server lo trova già pronto. Se il download non riesce
+nemmeno dopo cinque tentativi, la build fallisce e Render non mette online la nuova versione.
 
 Limiti del piano gratuito: il servizio si addormenta dopo 15 minuti di inattività (il primo
 messaggio dopo la pausa impiega circa un minuto) e il disco non è permanente, quindi

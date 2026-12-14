@@ -5,7 +5,8 @@ services:
     name: agentiai-verdo
     runtime: node
     plan: free
-    buildCommand: npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend
+    # L'ultimo passo scarica il modello di embedding: online il server lo trova già in cache.
+    buildCommand: npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend && npm run prepare-model --prefix backend
     startCommand: npm start --prefix backend
     healthCheckPath: /api/health
     envVars:
