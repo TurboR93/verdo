@@ -32,6 +32,8 @@ export default function App() {
   const [profile, setProfile] = useState(emptyProfile);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  // Su mobile il pannello della memoria è chiuso e si apre dal bottone "Memoria".
+  const [memoryOpen, setMemoryOpen] = useState(false);
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -76,6 +78,7 @@ export default function App() {
     try {
       await forgetUser(userId);
       setProfile(emptyProfile);
+      setMemoryOpen(false);
       startNewChat();
     } catch (err) {
       setMessages((prev) => [...prev, { role: 'error', text: err.message }]);
@@ -91,7 +94,7 @@ export default function App() {
 
   return (
     <div className="layout">
-      <aside className="sidebar">
+      <aside className={`sidebar${memoryOpen ? ' memory-open' : ''}`}>
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">🌿</span>
           <div>
@@ -100,9 +103,19 @@ export default function App() {
           </div>
         </div>
 
-        <button className="btn" onClick={startNewChat}>
-          Nuova chat
-        </button>
+        <div className="sidebar-actions">
+          <button
+            className="btn memory-toggle"
+            onClick={() => setMemoryOpen((open) => !open)}
+            aria-expanded={memoryOpen}
+            aria-controls="memory-panel"
+          >
+            Memoria
+          </button>
+          <button className="btn" onClick={startNewChat}>
+            Nuova chat
+          </button>
+        </div>
 
         <MemoryPanel profile={profile} onForget={forget} />
       </aside>

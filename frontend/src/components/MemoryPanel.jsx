@@ -14,7 +14,7 @@ export default function MemoryPanel({ profile, onForget }) {
   const isEmpty = !profile.diet && filled.length === 0;
 
   return (
-    <section className="memory">
+    <section className="memory" id="memory-panel">
       <h2>Cosa ricordo di te</h2>
 
       {isEmpty ? (
