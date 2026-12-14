@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Verdò — presentazione del progetto</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --bg: #f4f1e8; --surface: #fffdf7; --ink: #1f2a1f; --muted: #5f6a5a;
+    --line: #dcd6c2; --green: #2f6b3c; --green-dark: #1f4a29; --soft: #e3eedb; --accent: #c9772b;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Segoe UI', system-ui, sans-serif; }
+  .slide { width: 1280px; height: 720px; padding: 56px 72px 48px; position: relative;
+    display: flex; flex-direction: column; page-break-after: always; overflow: hidden; }
+  .slide:last-child { page-break-after: auto; }
+  .kicker { font-size: 15px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--green); margin: 0 0 10px; }
+  h1 { font-size: 46px; line-height: 1.1; letter-spacing: -.02em; margin: 0 0 28px; }
+  h2 { font-size: 21px; margin: 0 0 8px; }
+  p, li { font-size: 21px; line-height: 1.45; margin: 0; }
+  ul { margin: 0; padding-left: 24px; }
+  li + li { margin-top: 10px; }
+  .muted { color: var(--muted); }
+  .small, .small li, .small p { font-size: 17px; }
+  .num { position: absolute; right: 72px; bottom: 30px; font-size: 14px; color: var(--muted); }
+  .grid { display: grid; gap: 20px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
+  .card p, .card li { font-size: 17px; line-height: 1.45; }
+  .card h2 { color: var(--green-dark); }
+  code, .mono { font-family: Consolas, 'Cascadia Mono', monospace; font-size: .88em; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 5px; }
+  .flow { display: flex; align-items: stretch; gap: 10px; }
+  .step { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 16px; }
+  .step b { display: block; font-size: 17px; color: var(--green-dark); margin-bottom: 6px; }
+  .step span { font-size: 15px; line-height: 1.4; color: var(--muted); display: block; }
+  .arrow { align-self: center; font-size: 26px; color: var(--green); }
+  .why { border-left: 4px solid var(--accent); padding: 4px 0 4px 18px; margin-top: 22px; }
+  .why p { font-size: 19px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 11px 14px; font-size: 17px; line-height: 1.35;
+    border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  td:first-child { font-weight: 700; white-space: nowrap; color: var(--green-dark); }
+  .chat { display: flex; flex-direction: column; gap: 9px; }
+  .msg { max-width: 82%; padding: 10px 15px; border-radius: 15px; font-size: 16px; line-height: 1.4; }
+  .u { align-self: flex-end; background: var(--green); color: #fff; border-bottom-right-radius: 4px; }
+  .a { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .t { align-self: center; max-width: 100%; background: #23301f; color: #d9f0c9; border-radius: 10px;
+    font-family: Consolas, monospace; font-size: 14px; padding: 9px 14px; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    background: var(--soft); color: var(--green-dark); margin-bottom: 8px; }
+  .cover { justify-content: center; background: var(--green-dark); color: #fff; }
+  .cover h1 { font-size: 76px; margin-bottom: 14px; }
+  .cover p { font-size: 26px; color: #cfe3c6; max-width: 800px; }
+  .cover .kicker { color: #a9d39a; }
+  .cover .foot { position: absolute; left: 72px; bottom: 48px; font-size: 17px; color: #a9d39a; }
+</style>
+</head>
+<body>
+
+<section class="slide cover">
+  <p class="kicker">Progetto AGENTIAI_SVILUPPO</p>
+  <h1>Verdò 🌿</h1>
+  <p>Un assistente AI che capisce i tuoi gusti e trova la ricetta plant-based giusta.</p>
+  <p class="foot">LLM + RAG su Spoonacular · React · Node.js · Le scelte di progetto e le loro ragioni</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">Il problema</p>
+  <h1>Chi cerca una ricetta non sa ancora cosa vuole</h1>
+  <div class="grid g2" style="flex:1">
+    <div>
+      <ul>
+        <li>Le richieste partono vaghe: «cosa cucino stasera?»</li>
+        <li>I dettagli arrivano un po' alla volta: tempo, ingredienti, allergie.</li>
+        <li>Un motore di ricerca classico vuole subito le parole chiave giuste.</li>
+      </ul>
+      <div class="why"><p><b>Obiettivo:</b> una chat che fa le domande giuste, cerca solo quando ha capito e propone ricette vere, mai inventate.</p></div>
+    </div>
+    <div class="card">
+      <h2>Cosa è stato realizzato</h2>
+      <ul>
+        <li>Front end in stile chat (React)</li>
+        <li>Back end con AI integrata (Node.js)</li>
+        <li>RAG alimentata dalle API Spoonacular</li>
+        <li>System prompt dedicato</li>
+        <li>Memoria delle conversazioni e dei gusti</li>
+        <li>Configurazione per il deploy gratuito</li>
+      </ul>
+    </div>
+  </div>
+  <span class="num">2</span>
+</section>
+
+<section class="slide">
+  <p class="kicker">Architettura</p>
+  <h1>Tre blocchi, un solo servizio</h1>
+  <div class="flow">
+    <div class="step"><b>Front end</b><span>React + Vite. Chat, schede ricetta, pannello «Cosa ricordo di te».</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>API Express</b><span><code>POST /api/chat</code><br><code>POST /api/rag/ingest</code><br><code>GET /api/memory</code></span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Agente LLM</b><span>System prompt + cronologia + tool. Decide se rispondere o cercare.</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>RAG e memoria</b><span>Database vettoriale delle ricette e profilo dell'utente.</span></div>
+  </div>
+  <div class="grid g3" style="margin-top:26px">
+    <div class="card"><h2>Separazione netta</h2><p>Ogni deliverable ha la sua cartella: <code>llm/</code>, <code>rag/</code>, <code>memory/</code>. Si legge e si modifica un pezzo senza toccare gli altri.</p></div>
+    <div class="card"><h2>Chiavi al sicuro</h2><p>Le chiavi API stanno solo sul server. Il browser parla esclusivamente con il nostro back end.</p></div>
+    <div class="card"><h2>Un solo indirizzo</h2><p>In produzione Express distribuisce anche la UI compilata: niente CORS, un solo servizio da pubblicare.</p></div>
+  </div>
+  <span class="num">3</span>
+</section>
+
+<section class="slide">
+  <p class="kicker">Scelte tecnologiche</p>
+  <h1>Cosa ho scelto e perché</h1>
+  <table>
+    <tr><th>Livello</th><th>Scelta</th><th>Motivazione</th></tr>
+    <tr><td>Front end</td><td>React + Vite</td><td>Una chat è stato che cambia nel tempo: i componenti React la descrivono in modo naturale. Vite dà avvio e build immediati.</td></tr>
+    <tr><td>Back end</td><td>Node.js + Express</td><td>Stesso linguaggio del front end, ottimo per chiamate di rete in attesa (LLM, Spoonacular), SDK ufficiali disponibili.</td></tr>
+    <tr><td>LLM</td><td>Claude (function calling)</td><td>Affidabile nel decidere quando usare un tool e nel rispettare istruzioni lunghe. Il modello si cambia con una variabile d'ambiente.</td></tr>
+    <tr><td>Embedding</td><td>all-MiniLM-L6-v2, in locale</td><td>Gira dentro Node: nessuna chiave in più, nessun costo per ricerca, 384 dimensioni, leggero abbastanza per un piano gratuito.</td></tr>
+    <tr><td>Database</td><td>File JSON</td><td>Con poche centinaia di ricette il confronto con tutti i vettori richiede millisecondi. Il modulo è isolato: si sostituisce con pgvector senza toccare il resto.</td></tr>
+  </table>
+  <span class="num">4</span>
+</section>
+
+<section class="slide">
+  <p class="kicker">RAG · fase 1</p>
+  <h1>Da Spoonacular al database vettoriale</h1>
+  <div class="flow">
+    <div class="step"><b>1 · Scarico</b><span>Lista di ricette vegane da Spoonacular, con ingredienti e procedimento.</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>2 · Frase</b><span>L'LLM scrive per ognuna una frase caratteristica: sapori, consistenza, occasione.</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>3 · Embedding</b><span>Frase + titolo + tag + ingredienti diventano un vettore di 384 numeri.</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>4 · Salvo</b><span>Frase, metadati ed embedding nel database della RAG.</span></div>
+  </div>
+  <div class="grid g2" style="margin-top:24px">
+    <div class="card"><h2>Perché la frase caratteristica</h2><p>I riassunti di Spoonacular parlano di prezzo e punteggi. Le persone chiedono «qualcosa di cremoso e veloce»: la frase porta la ricetta nello stesso linguaggio della domanda.</p></div>
+    <div class="card"><h2>Perché un ingest separato</h2><p>Spoonacular viene interrogato una volta sola, non a ogni chat: risposte più rapide, quota gratuita preservata, e il chatbot funziona anche se Spoonacular non risponde.</p></div>
+  </div>
+  <span class="num">5</span>
+</section>
+
+<section class="slide">
+  <p class="kicker">RAG · fase 2</p>
+  <h1>La ricerca è un tool: decide l'LLM quando usarla</h1>
+  <div class="grid g2" style="flex:1; align-items:start">
+    <div class="chat">
+      <div class="msg u">Cosa cucino stasera?</div>
+      <div class="msg a">Volentieri! Hai poco tempo o puoi dedicarti con calma? E c'è un ingrediente che vorresti usare?</div>
+      <div class="msg u">Poco tempo, ho dei ceci. Mi piace l'indiano.</div>
+      <div class="msg t">search_recipes({ query: "quick chickpea curry, indian flavors", max_ready_time: 30 })</div>
+      <div class="msg a">Ho tre idee per te: un curry di ceci al cocco pronto in 25 minuti…</div>
+    </div>
+    <div>
+      <ul class="small">
+        <li><b>Nessuna ricerca inutile:</b> al primo messaggio la richiesta è incompleta, quindi il modello chiede e non cerca.</li>
+        <li><b>Ricerca allineata alla domanda finale:</b> la query raccoglie tutto ciò che è emerso nella conversazione.</li>
+        <li><b>Ricerca per significato:</b> la query diventa un vettore e si confronta con quelli delle ricette (somiglianza del coseno).</li>
+        <li><b>Vincoli nel codice, non solo nel prompt:</b> allergie e ingredienti sgraditi del profilo sono esclusi da ogni ricerca.</li>
+      </ul>
+    </div>
+  </div>
+  <span class="num">6</span>
+</section>
+
+<section class="slide">
+  <p class="kicker">System prompt</p>
+  <h1>Sei sezioni, ognuna con uno scopo</h1>
+  <div class="grid g3">
+    <div class="card"><span class="tag">Ruolo</span><p>«Assistente intelligente per la ricerca di ricette plant-based»: restituire dal database le ricette pertinenti.</p></div>
+    <div class="card"><span class="tag">Dati conosciuti</span><p>Elenco dei campi di ogni ricetta: id, title, phrase, summary, ingredients, instructions, tags, sourceUrl. Il modello sa cosa può usare.</p></div>
+    <div class="card"><span class="tag">Quando cercare</span><p>Richiesta vaga: una o due domande. Richiesta chiara: ricerca immediata. Saluti: nessuna ricerca.</p></div>
+    <div class="card"><span class="tag">Comportamento</span><p>Non inventare ricette. Solo i dati pertinenti. Risposte concise. Linguaggio naturale, senza termini tecnici.</p></div>
+    <div class="card"><span class="tag">Memoria</span><p>Come leggere le preferenze salvate e quando salvarne di nuove: solo fatti stabili, non le voglie del momento.</p></div>
+    <div class="card"><span class="tag">Limiti</span><p>Allergie come questione di sicurezza, nessun consiglio medico, alternativa vegetale se viene chiesta la carne.</p></div>
+  </div>
+  <div class="why"><p><b>Perché così:</b> ogni regola è accompagnata dal suo motivo. Un modello che capisce il perché si comporta bene anche nei casi che il prompt non ha previsto.</p></div>
+  <span class="num">7</span>
+</section>
+
+<section class="slide">
+  <p class="kicker">Memoria</p>
+  <h1>Due memorie, perché servono a cose diverse</h1>
+  <div class="grid g2">
+    <div class="card">
+      <h2>Conversazione · breve termine</h2>
+      <ul>
+        <li>Ogni messaggio è salvato su disco, per sessione.</li>
+        <li>Gli ultimi 20 vengono riletti dal modello a ogni turno.</li>
+        <li>Con le ricette appena mostrate: «dimmi di più sulla seconda» funziona.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Profilo · lungo termine</h2>
+      <ul>
+        <li>Intolleranze, ingredienti amati e detestati, cucine preferite, note.</li>
+        <li>Lo aggiorna l'LLM con un tool, quando l'utente rivela qualcosa di stabile.</li>
+        <li>Vale anche nelle chat successive.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:20px">
+    <div class="why" style="margin-top:0"><p><b>Trasparenza:</b> l'utente vede sempre cosa è stato memorizzato e può cancellarlo con un clic.</p></div>
+    <div class="why" style="margin-top:0"><p><b>Finestra scorrevole:</b> costo e tempi di risposta restano stabili anche nelle chat lunghe; ciò che conta davvero è già nel profilo.</p></div>
+  </div>
+  <span class="num">8</span>
+</section>
+
+<section class="slide">
+  <p class="kicker">Deploy</p>
+  <h1>Render, piano gratuito, un solo servizio</h1>
+  <div class="grid g2">
+    <div>
+      <ul>
+        <li>Il file <code>render.yaml</code> descrive build, avvio e variabili: il deploy si ripete identico.</li>
+        <li>Le chiavi API si inseriscono nella dashboard, mai nel codice.</li>
+        <li>Il database delle ricette viaggia con il repository: online la RAG è subito pronta.</li>
+        <li>L'endpoint di ingest è protetto da un token di amministrazione.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Perché Render e non Netlify o Firebase</h2>
+      <p>Il back end è un processo Node sempre attivo, che tiene in memoria il modello di embedding e il database vettoriale. Netlify e Firebase offrono funzioni che si accendono a ogni richiesta: dovrebbero ricaricare tutto ogni volta.</p>
+      <p style="margin-top:12px"><b>Compromessi del piano gratuito:</b> il servizio si addormenta dopo 15 minuti di inattività e il disco non è permanente.</p>
+    </div>
+  </div>
+  <span class="num">9</span>
+</section>
+
+<section class="slide">
+  <p class="kicker">Bilancio</p>
+  <h1>Limiti attuali e prossimi passi</h1>
+  <div class="grid g2">
+    <div class="card">
+      <h2>Limiti consapevoli</h2>
+      <ul>
+        <li>Database su file: adatto a centinaia di ricette, non a milioni.</li>
+        <li>Ricerca in inglese: l'LLM traduce la richiesta prima di cercare.</li>
+        <li>Online le conversazioni si azzerano al riavvio del servizio gratuito.</li>
+        <li>Il filtro allergie si basa sugli ingredienti dichiarati: l'LLM ricontrolla, ma non sostituisce l'etichetta.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Sviluppi</h2>
+      <ul>
+        <li>PostgreSQL con pgvector per ricette e conversazioni.</li>
+        <li>Risposta in streaming, parola per parola.</li>
+        <li>Embedding multilingue per cercare direttamente in italiano.</li>
+        <li>Riassunto automatico delle conversazioni lunghe.</li>
+        <li>Accesso con account al posto dell'id nel browser.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="why"><p><b>In sintesi:</b> la conversazione guida la ricerca, la RAG garantisce ricette reali, la memoria rende ogni chat più personale della precedente.</p></div>
+  <span class="num">10</span>
+</section>
+
+</body>
+</html>

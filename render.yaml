@@ -1,0 +1,21 @@
+# Deploy su Render (https://render.com), piano gratuito.
+# Un solo servizio: il backend Express distribuisce anche il front end compilato.
+services:
+  - type: web
+    name: agentiai-verdo
+    runtime: node
+    plan: free
+    buildCommand: npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend
+    startCommand: npm start --prefix backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: ANTHROPIC_API_KEY
+        sync: false # da inserire a mano nella dashboard
+      - key: SPOONACULAR_API_KEY
+        sync: false
+      - key: ADMIN_TOKEN
+        generateValue: true

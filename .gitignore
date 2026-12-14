@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+*.log
+
+# Le conversazioni restano fuori dal repository.
+# backend/data/recipes.json (la RAG) invece va incluso: serve al deploy.
+backend/data/memory.json
+backend/data/*.tmp

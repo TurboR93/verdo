@@ -1,0 +1,138 @@
+# AGENTIAI_SVILUPPO — Verdò
+
+Chatbot che suggerisce ricette **plant-based** su misura. Un LLM conversa con l'utente per capirne
+gusti e vincoli, cerca le ricette più pertinenti in una **RAG** costruita a partire dalle
+[API Spoonacular](https://spoonacular.com/food-api) e le descrive in modo invitante.
+
+## Avvio in locale
+
+Servono Node.js 20+ e due chiavi API: [Claude](https://platform.claude.com/) e
+[Spoonacular](https://spoonacular.com/food-api/console) (basta il piano gratuito).
+
+```bash
+npm run setup                            # dipendenze di root, backend e frontend
+copy backend\.env.example backend\.env   # poi inserisci le due chiavi in backend\.env
+npm run ingest                           # popola la RAG (circa 100 ricette, una volta sola)
+npm run dev                              # backend su :3001, frontend su :5173
+```
+
+Apri http://localhost:5173. Stato del server e numero di ricette nella RAG:
+http://localhost:3001/api/health.
+
+Al primo avvio il backend scarica il modello di embedding (circa 25 MB), poi resta in cache.
+
+## I pezzi del progetto
+
+| Richiesta | Dove si trova | In breve |
+|---|---|---|
+| Front end in stile chat | `frontend/` (React + Vite) | Chat, schede ricetta con foto, pannello "Cosa ricordo di te" |
+| Back end con AI integrata | `backend/` (Node.js + Express) | `src/server.js` espone le API, `src/llm/agent.js` gestisce il dialogo con l'LLM |
+| System prompt | `backend/src/llm/systemPrompt.js` | Ruolo, struttura dei dati, quando cercare, istruzioni di comportamento |
+| RAG | `backend/src/rag/` | Ingest da Spoonacular, embedding, database vettoriale, tool dell'LLM |
+| Sistema di memoria | `backend/src/memory/store.js` | Conversazioni persistenti + profilo utente a lungo termine |
+| Deploy | `render.yaml` | Un solo servizio gratuito su Render |
+| Presentazione | `docs/` | PDF con le motivazioni delle scelte |
+
+## La RAG
+
+### 1. Ingest: da Spoonacular al database vettoriale
+
+`backend/src/rag/ingest.js`, avviato da `npm run ingest` oppure dall'endpoint `POST /api/rag/ingest`.
+
+```
+Spoonacular ──▶ lista di ricette vegane ──▶ LLM: frase caratteristica ──▶ embedding ──▶ recipes.json
+ (spoonacular.js)                             (ingest.js)                 (embeddings.js)  (vectorStore.js)
+```
+
+Per ogni ricetta viene salvato un documento con questa forma:
+
+```json
+{
+  "id": 716426,
+  "title": "Cauliflower, Brown Rice, and Vegetable Fried Rice",
+  "sourceUrl": "https://…",
+  "summary": "…",
+  "phrase": "A light, colorful fried rice where cauliflower stands in for half the grains…",
+  "ingredients": ["2 cups cooked brown rice", "…"],
+  "instructions": ["Remove the cauliflower's tough stem…", "…"],
+  "tags": ["side dish", "chinese", "gluten free", "vegan"],
+  "readyInMinutes": 30,
+  "servings": 8,
+  "embedding": [0.0213, -0.132, 0.544, "…384 numeri"]
+}
+```
+
+- La **frase caratteristica** la scrive l'LLM (sapori, consistenza, occasione): rende la ricerca
+  più vicina al modo in cui le persone descrivono ciò che vogliono mangiare.
+- L'**embedding** è calcolato su frase + titolo + tag + ingredienti con `all-MiniLM-L6-v2`,
+  un modello che gira in locale dentro Node: nessuna chiave in più e nessun costo.
+
+### 2. Ricerca: la RAG come function call
+
+La ricerca **non** parte a ogni messaggio. `search_recipes` è un tool messo a disposizione del
+modello (`backend/src/rag/tools.js`), ed è il modello a decidere quando chiamarlo:
+
+1. Utente: «Cosa cucino stasera?» → richiesta vaga, l'LLM fa una domanda. Nessuna ricerca.
+2. Utente: «Qualcosa di veloce con i ceci, mi piace l'indiano» → ora la richiesta è completa.
+3. LLM → `search_recipes({ query: "quick creamy chickpea curry, indian flavors", max_ready_time: 30 })`
+4. Il server trasforma la query in un vettore, trova le ricette più vicine (somiglianza del coseno)
+   e le restituisce al modello, che le presenta all'utente.
+
+Nel terminale del backend ogni chiamata è registrata con una riga `[tool] search_recipes {...}`:
+utile per verificare che la RAG scatti nel momento giusto.
+
+I tool sono tre: `search_recipes` (ricerca semantica), `get_recipe_details` (scheda completa di una
+ricetta) e `update_user_profile` (scrittura nella memoria a lungo termine).
+
+Alcuni vincoli sono imposti dal codice e non lasciati al solo prompt: nel database entrano solo
+ricette vegane, e le intolleranze e gli ingredienti sgraditi salvati nel profilo vengono esclusi da
+ogni ricerca.
+
+## La memoria
+
+- **Conversazione** — i messaggi di ogni chat sono salvati su disco; gli ultimi 20 vengono riletti
+  dall'LLM a ogni turno, insieme alle ricette appena mostrate (così «dimmi di più sulla seconda» funziona).
+- **Profilo** — dieta, intolleranze, ingredienti graditi e sgraditi, cucine preferite, note.
+  Lo aggiorna l'LLM quando l'utente rivela qualcosa di stabile, e vale anche nelle chat successive.
+
+A ogni messaggio il backend inserisce un blocco `<memoria>` con profilo e ricette recenti prima del
+testo dell'utente. I dati stanno in `backend/data/memory.json`; l'utente è riconosciuto da un id
+salvato nel `localStorage` del browser.
+
+## API del backend
+
+| Metodo | Percorso | Descrizione |
+|---|---|---|
+| `POST` | `/api/chat` | `{ userId, sessionId, message }` → `{ reply, recipes, profile }` |
+| `POST` | `/api/rag/ingest` | `{ query?, number?, offset?, force? }` → importa ricette da Spoonacular nella RAG. Online richiede l'header `x-admin-token` |
+| `GET` | `/api/memory/:userId` | Profilo salvato |
+| `DELETE` | `/api/memory/:userId` | Cancella profilo e conversazioni |
+| `GET` | `/api/health` | Stato del server, chiavi, numero di ricette nella RAG |
+
+## Deploy su Render
+
+In produzione il backend distribuisce anche il front end compilato: un solo servizio, un solo indirizzo.
+
+1. Esegui `npm run ingest` in locale: crea `backend/data/recipes.json`, che va incluso nel repository.
+2. Pubblica il progetto su GitHub.
+3. Su [render.com](https://render.com): **New → Blueprint**, scegli il repository. Render legge `render.yaml`.
+4. Inserisci `ANTHROPIC_API_KEY` e `SPOONACULAR_API_KEY` quando richiesto.
+
+Limiti del piano gratuito: il servizio si addormenta dopo 15 minuti di inattività (il primo
+messaggio dopo la pausa impiega circa un minuto) e il disco non è permanente, quindi
+`memory.json` si azzera a ogni riavvio. Per conversazioni davvero persistenti online serve
+un database esterno (vedi sotto).
+
+## Configurazione
+
+In `backend/.env` (vedi `.env.example`): `ANTHROPIC_MODEL` per cambiare modello
+(`claude-opus-5-5` predefinito; `claude-haiku-5-5` costa molto meno ed è adatto alle prove),
+`ANTHROPIC_EFFORT` per la profondità di ragionamento, `RAG_MIN_SCORE` per la soglia di pertinenza,
+`ANTHROPIC_FALLBACKS=off` per disattivare il modello di riserva in caso di rifiuto.
+
+## Possibili sviluppi
+
+- Database esterno (PostgreSQL con pgvector) per ricette e conversazioni, al posto dei file JSON.
+- Risposta in streaming, parola per parola.
+- Riassunto automatico dei messaggi più vecchi invece della semplice finestra scorrevole.
+- Modello di embedding multilingue, per cercare direttamente in italiano.
