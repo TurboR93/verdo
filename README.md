@@ -38,6 +38,7 @@ download a volte si interrompe: il server riprova da solo. Per scaricarlo in ant
 | System prompt | `backend/src/llm/systemPrompt.js` | Ruolo, struttura dei dati, quando cercare, istruzioni di comportamento |
 | RAG | `backend/src/rag/` | Ingest da Spoonacular, embedding, database vettoriale, tool dell'LLM |
 | Sistema di memoria | `backend/src/memory/store.js` | Conversazioni persistenti + profilo utente a lungo termine |
+| Test | `backend/test/` | 70 controlli automatici, senza chiavi (vedi sotto) |
 | Deploy | `render.yaml` | Un solo servizio gratuito su Render |
 | Presentazione | `docs/` | PDF con le motivazioni delle scelte |
 
@@ -130,6 +131,26 @@ salvato nel `localStorage` del browser.
 | `GET` | `/api/memory/:userId` | Profilo salvato |
 | `DELETE` | `/api/memory/:userId` | Cancella profilo e conversazioni |
 | `GET` | `/api/health` | Stato del server, chiavi, numero di ricette nella RAG |
+
+## Test
+
+```bash
+npm test
+```
+
+Sono 70 controlli e girano in un paio di secondi. Non servono chiavi e non si spende niente: i test
+usano file temporanei e ricette di prova, e non leggono le chiavi di `backend/.env`. Al posto
+dell'API di Claude risponde un finto server locale con risposte preparate. I file sono in
+`backend/test/`:
+
+| File | Cosa controlla |
+|---|---|
+| `rag.test.js` | Ricerca semantica, filtri (tempo, ingredienti esclusi, allergie del profilo), errori dei tool, memoria breve e lunga |
+| `filters.test.js` | Parole da evitare ("egg" esclude le uova ma non le melanzane), scarto delle ricette non vegane, tempi segnaposto di Spoonacular |
+| `cards.test.js` | Schede ricetta: in una chat completa compaiono solo le ricette proposte dal modello |
+| `api.test.js` | Il server vero su una porta libera: validazioni, messaggi d'errore, memoria |
+
+Serve il modello di embedding: se non è ancora in cache, il primo `npm test` lo scarica.
 
 ## Deploy su Render
 

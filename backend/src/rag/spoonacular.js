@@ -69,7 +69,7 @@ export const dropTimeSentences = (text) =>
     .trim();
 
 /** Converte una ricetta Spoonacular nel formato dei documenti della RAG (senza embedding). */
-function toDocument(recipe) {
+export function toDocument(recipe) {
   const instructions = (recipe.analyzedInstructions ?? [])
     .flatMap((block) => block.steps ?? [])
     .map((step) => step.step?.trim())
