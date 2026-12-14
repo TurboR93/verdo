@@ -11,10 +11,16 @@ Servono Node.js 20+ e due chiavi API: [Claude](https://platform.claude.com/) e
 
 ```bash
 npm run setup                            # dipendenze di root, backend e frontend
-copy backend\.env.example backend\.env   # poi inserisci le due chiavi in backend\.env
+cp backend/.env.example backend/.env     # poi inserisci le due chiavi in backend/.env
 npm run ingest                           # popola la RAG (circa 100 ricette, una volta sola)
 npm run dev                              # backend su :3001, frontend su :5173
 ```
+
+Su Windows il secondo comando è `copy backend\.env.example backend\.env`.
+
+La RAG è già nel repository (`backend/data/recipes.json`): `npm run ingest` serve solo per rifarla
+o per aggiungere ricette. Il piano gratuito di Spoonacular dà 50 punti al giorno e un ingest
+completo ne consuma circa 17.
 
 Apri http://localhost:5173. Stato del server e numero di ricette nella RAG:
 http://localhost:3001/api/health.
@@ -84,9 +90,23 @@ utile per verificare che la RAG scatti nel momento giusto.
 I tool sono tre: `search_recipes` (ricerca semantica), `get_recipe_details` (scheda completa di una
 ricetta) e `update_user_profile` (scrittura nella memoria a lungo termine).
 
+Sotto la risposta compaiono le schede delle sole ricette che il modello propone, non di tutte quelle
+trovate. Il modello chiude la risposta con una riga `<schede>id, id</schede>`; il server la toglie
+dal testo e mostra quelle ricette nell'ordine indicato, accettando solo id visti nella chat. Se la
+riga manca, il server mostra tutte le ricette trovate nel turno e lo segnala nel terminale.
+
 Alcuni vincoli sono imposti dal codice e non lasciati al solo prompt: nel database entrano solo
 ricette vegane, e le intolleranze e gli ingredienti sgraditi salvati nel profilo vengono esclusi da
 ogni ricerca.
+
+Due correzioni ai dati di Spoonacular, applicate durante l'ingest:
+
+- **Ricette non vegane.** Il filtro `diet=vegan` di Spoonacular a volte sbaglia (es. un curry con
+  brodo d'ossa di manzo). L'ingest scarta le ricette con carne, pesce o gelatina tra gli ingredienti,
+  salvo sostituti vegetali dichiarati ("vegan sausage"), e le elenca nel terminale.
+- **Tempi sconosciuti.** Quando non conosce il tempo, Spoonacular scrive 45 minuti senza preparazione
+  né cottura. In quel caso il tempo viene salvato come non indicato (`readyInMinutes: null`): la scheda
+  non lo mostra e l'LLM non lo stima.
 
 ## La memoria
 

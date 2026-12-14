@@ -2,6 +2,10 @@ node_modules/
 dist/
 .env
 *.log
+.DS_Store
+
+# L'archivio da cui è partito il progetto resta solo in locale.
+AGENTIAI_SVILUPPO.zip
 
 # Le conversazioni restano fuori dal repository.
 # backend/data/recipes.json (la RAG) invece va incluso: serve al deploy.
