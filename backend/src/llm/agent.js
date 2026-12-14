@@ -11,7 +11,8 @@
 import { config } from '../config.js';
 import { getClient } from './client.js';
 import { SYSTEM_PROMPT } from './systemPrompt.js';
-import { TOOLS, executeTool } from '../rag/tools.js';
+import { TOOLS, executeTool, toCard } from '../rag/tools.js';
+import { getRecipe } from '../rag/vectorStore.js';
 import {
   getHistory,
   getProfile,
@@ -42,6 +43,40 @@ function buildMemoryBlock(profile, recentRecipes) {
   }
 
   return `<memoria>\n${lines.join('\n')}\n</memoria>`;
+}
+
+const MAX_CARDS = 6;
+const CARDS_TAG = /<schede>([\s\S]*?)(?:<\/schede>|$)/gi;
+
+/**
+ * Il modello chiude le risposte che propongono ricette con una riga
+ * "<schede>id, id</schede>" (vedi il system prompt). Qui la riga viene tolta dal
+ * testo e se ne leggono gli id, nell'ordine in cui il modello li ha scritti.
+ * `ids` è null se la riga manca, [] se è vuota.
+ */
+export function extractCardIds(text) {
+  let ids = null;
+  const clean = text.replace(CARDS_TAG, (_match, inner) => {
+    ids = (inner.match(/\d+/g) ?? []).map(Number);
+    return '';
+  });
+  return { text: clean.trim(), ids };
+}
+
+/**
+ * Le schede da mostrare: quelle indicate dal modello, purché siano ricette viste in
+ * questa chat (trovate in questo turno o mostrate di recente). Se il modello ha
+ * dimenticato la riga <schede>, si ripiega su tutte le ricette trovate nel turno.
+ */
+async function pickCards(ids, recipesFound, recentRecipes) {
+  if (ids === null) {
+    if (recipesFound.length) console.warn('[schede] riga <schede> assente: mostro tutte le ricette trovate');
+    return [...new Map(recipesFound.map((r) => [r.id, r])).values()].slice(0, MAX_CARDS);
+  }
+  const allowed = new Set([...recipesFound, ...recentRecipes].map((r) => r.id));
+  const chosen = [...new Set(ids)].filter((id) => allowed.has(id)).slice(0, MAX_CARDS);
+  const recipes = await Promise.all(chosen.map((id) => getRecipe(id)));
+  return recipes.filter(Boolean).map(toCard);
 }
 
 const textOf = (message) =>
@@ -135,12 +170,14 @@ export async function runChatTurn({ userId, sessionId, userText }) {
     messages.push({ role: 'user', content: results });
   }
 
+  // Ricette da mostrare come schede: solo quelle che il modello propone davvero.
+  const { text, ids } = extractCardIds(reply);
+  reply = text;
+  const recipes = await pickCards(ids, ctx.recipesFound, recentRecipes);
+
   if (!reply) {
     reply = 'Mi sono un po\' perso tra i fornelli: puoi riformulare la richiesta?';
   }
-
-  // Ricette da mostrare come schede: senza doppioni, al massimo sei.
-  const recipes = [...new Map(ctx.recipesFound.map((r) => [r.id, r])).values()].slice(-6);
 
   await saveTurn(userId, sessionId, { userText, assistantText: reply, recipes });
 

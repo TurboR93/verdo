@@ -19,7 +19,7 @@ const INTOLERANCE_RULES = {
   egg: { words: ['egg'] },
   peanut: { words: ['peanut'] },
   sesame: { words: ['sesame', 'tahini'] },
-  soy: { words: ['soy', 'tofu', 'tempeh', 'edamame', 'miso', 'tamari'] },
+  soy: { words: ['soy', 'soybean', 'tofu', 'tempeh', 'edamame', 'miso', 'tamari'] },
   'tree nut': {
     words: ['almond', 'walnut', 'cashew', 'pecan', 'hazelnut', 'pistachio', 'macadamia', 'pine nut'],
   },
@@ -53,7 +53,10 @@ export const TOOLS = [
         },
         max_ready_time: {
           type: 'integer',
-          description: 'Tempo massimo di preparazione, in minuti.',
+          description:
+            'Tempo massimo di preparazione, in minuti. Le ricette senza tempo indicato ' +
+            '(readyInMinutes vuoto) non vengono escluse: valuta tu da titolo e ingredienti ' +
+            'se sono compatibili.',
         },
         exclude_ingredients: stringList(
           'Ingredienti da evitare in questa ricerca, in inglese al singolare. Esempio: ["mushroom"].',
@@ -116,6 +119,17 @@ export const TOOLS = [
 
 class ToolError extends Error {}
 
+/** Dati di una ricetta che servono al front end per disegnarne la scheda. */
+export const toCard = (recipe) => ({
+  id: recipe.id,
+  title: recipe.title,
+  image: recipe.image,
+  sourceUrl: recipe.sourceUrl,
+  readyInMinutes: recipe.readyInMinutes,
+  servings: recipe.servings,
+  glutenFree: recipe.glutenFree,
+});
+
 const toList = (value) =>
   Array.isArray(value)
     ? value.filter((v) => typeof v === 'string' && v.trim()).map((v) => v.trim().toLowerCase())
@@ -126,21 +140,34 @@ const toInt = (value, min, max, fallback) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 };
 
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Una parola da evitare, anche al plurale: "egg" trova "eggs" ma non "eggplant",
+// "wheat" non trova "buckwheat", "berry" trova "berries".
+function wordPattern(word) {
+  const escaped = escapeRegExp(word);
+  if (/[^aeiou]y$/.test(word)) return `${escaped}|${escapeRegExp(word.slice(0, -1))}ies`;
+  return `${escaped}(?:e?s)?`;
+}
+
+/** Espressione che riconosce una qualunque delle parole, come parola intera. */
+export function bannedWordsRegExp(words) {
+  if (!words.length) return null;
+  return new RegExp(`\\b(?:${words.map(wordPattern).join('|')})\\b`, 'i');
+}
+
 /** Costruisce il filtro sui metadati: tempo, intolleranze, ingredienti esclusi. */
 function buildFilter({ maxReadyTime, intolerances, excluded }) {
-  const bannedWords = [
+  const banned = bannedWordsRegExp([
     ...excluded,
     ...intolerances.flatMap((name) => INTOLERANCE_RULES[name]?.words ?? []),
-  ];
+  ]);
   const flagTests = intolerances.map((name) => INTOLERANCE_RULES[name]?.test).filter(Boolean);
 
   return (recipe) => {
     if (maxReadyTime && recipe.readyInMinutes && recipe.readyInMinutes > maxReadyTime) return false;
     if (flagTests.some((test) => test(recipe))) return false;
-    if (bannedWords.length) {
-      const text = `${recipe.title} ${recipe.ingredients.join(' ')}`.toLowerCase();
-      if (bannedWords.some((word) => text.includes(word))) return false;
-    }
+    if (banned && banned.test(`${recipe.title} ${recipe.ingredients.join(' ')}`)) return false;
     return true;
   };
 }
@@ -170,18 +197,9 @@ async function runSearch(input, ctx) {
     filter: buildFilter({ maxReadyTime, intolerances, excluded }),
   });
 
-  // Le ricette trovate vengono messe da parte: il front end le mostra come schede.
-  ctx.recipesFound.push(
-    ...hits.map(({ recipe }) => ({
-      id: recipe.id,
-      title: recipe.title,
-      image: recipe.image,
-      sourceUrl: recipe.sourceUrl,
-      readyInMinutes: recipe.readyInMinutes,
-      servings: recipe.servings,
-      glutenFree: recipe.glutenFree,
-    })),
-  );
+  // Le ricette trovate vengono messe da parte: il front end ne mostra come schede
+  // quelle che il modello propone davvero (vedi la riga <schede> in agent.js).
+  ctx.recipesFound.push(...hits.map(({ recipe }) => toCard(recipe)));
 
   return {
     applied_filters: { intolerances, exclude_ingredients: excluded, max_ready_time: maxReadyTime },
@@ -199,9 +217,10 @@ async function runSearch(input, ctx) {
   };
 }
 
-async function runDetails(input) {
+async function runDetails(input, ctx) {
   const recipe = await getRecipe(toInt(input.recipe_id, 1, Number.MAX_SAFE_INTEGER, 0));
   if (!recipe) throw new ToolError('Nessuna ricetta con questo id nel database.');
+  ctx.recipesFound.push(toCard(recipe));
   const { embedding, image, ...details } = recipe;
   return details;
 }
