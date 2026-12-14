@@ -27,16 +27,19 @@
   .num { position: absolute; right: 72px; bottom: 30px; font-size: 14px; color: var(--muted); }
   .grid { display: grid; gap: 20px; }
   .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
   .card p, .card li { font-size: 17px; line-height: 1.45; }
+  .card li + li { margin-top: 7px; }
   .card h2 { color: var(--green-dark); }
-  code, .mono { font-family: Consolas, 'Cascadia Mono', monospace; font-size: .88em; }
+  code, .mono { font-family: Consolas, 'Cascadia Mono', 'SF Mono', Menlo, monospace; font-size: .88em; }
   code { background: var(--soft); padding: 1px 6px; border-radius: 5px; }
   .flow { display: flex; align-items: stretch; gap: 10px; }
   .step { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
     padding: 16px 16px; }
   .step b { display: block; font-size: 17px; color: var(--green-dark); margin-bottom: 6px; }
   .step span { font-size: 15px; line-height: 1.4; color: var(--muted); display: block; }
+  .step.new { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
   .arrow { align-self: center; font-size: 26px; color: var(--green); }
   .why { border-left: 4px solid var(--accent); padding: 4px 0 4px 18px; margin-top: 22px; }
   .why p { font-size: 19px; }
@@ -45,14 +48,19 @@
     border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
   td:first-child { font-weight: 700; white-space: nowrap; color: var(--green-dark); }
+  .fixes td { font-size: 16px; padding: 10px 14px; }
+  .fixes td:first-child { white-space: normal; width: 34%; }
+  .fixes td:nth-child(2) { width: 30%; color: var(--muted); }
   .chat { display: flex; flex-direction: column; gap: 9px; }
   .msg { max-width: 82%; padding: 10px 15px; border-radius: 15px; font-size: 16px; line-height: 1.4; }
   .u { align-self: flex-end; background: var(--green); color: #fff; border-bottom-right-radius: 4px; }
   .a { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
   .t { align-self: center; max-width: 100%; background: #23301f; color: #d9f0c9; border-radius: 10px;
-    font-family: Consolas, monospace; font-size: 14px; padding: 9px 14px; }
+    font-family: Consolas, 'SF Mono', Menlo, monospace; font-size: 13px; padding: 8px 14px; }
+  .caption { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
   .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
     background: var(--soft); color: var(--green-dark); margin-bottom: 8px; }
+  .tag.new { background: #f6e3cf; color: #8a4a12; }
   .cover { justify-content: center; background: var(--green-dark); color: #fff; }
   .cover h1 { font-size: 76px; margin-bottom: 14px; }
   .cover p { font-size: 26px; color: #cfe3c6; max-width: 800px; }
@@ -72,7 +80,7 @@
 <section class="slide">
   <p class="kicker">Il problema</p>
   <h1>Chi cerca una ricetta non sa ancora cosa vuole</h1>
-  <div class="grid g2" style="flex:1">
+  <div class="grid g2" style="align-items:start">
     <div>
       <ul>
         <li>Le richieste partono vaghe: «cosa cucino stasera?»</li>
@@ -90,6 +98,7 @@
         <li>System prompt dedicato</li>
         <li>Memoria delle conversazioni e dei gusti</li>
         <li>Configurazione per il deploy gratuito</li>
+        <li>Verifica sui dati reali, con le correzioni che ne sono seguite</li>
       </ul>
     </div>
   </div>
@@ -100,7 +109,7 @@
   <p class="kicker">Architettura</p>
   <h1>Tre blocchi, un solo servizio</h1>
   <div class="flow">
-    <div class="step"><b>Front end</b><span>React + Vite. Chat, schede ricetta, pannello «Cosa ricordo di te».</span></div>
+    <div class="step"><b>Front end</b><span>React + Vite. Chat, schede delle ricette proposte, pannello «Cosa ricordo di te», anche da telefono.</span></div>
     <div class="arrow">→</div>
     <div class="step"><b>API Express</b><span><code>POST /api/chat</code><br><code>POST /api/rag/ingest</code><br><code>GET /api/memory</code></span></div>
     <div class="arrow">→</div>
@@ -134,17 +143,20 @@
   <p class="kicker">RAG · fase 1</p>
   <h1>Da Spoonacular al database vettoriale</h1>
   <div class="flow">
-    <div class="step"><b>1 · Scarico</b><span>Lista di ricette vegane da Spoonacular, con ingredienti e procedimento.</span></div>
+    <div class="step"><b>1 · Scarico</b><span>Ricette vegane da Spoonacular, con ingredienti e procedimento.</span></div>
     <div class="arrow">→</div>
-    <div class="step"><b>2 · Frase</b><span>L'LLM scrive per ognuna una frase caratteristica: sapori, consistenza, occasione.</span></div>
+    <div class="step new"><b>2 · Controllo</b><span>Scarto le ricette con carne o pesce. I tempi sconosciuti diventano «non indicato».</span></div>
     <div class="arrow">→</div>
-    <div class="step"><b>3 · Embedding</b><span>Frase + titolo + tag + ingredienti diventano un vettore di 384 numeri.</span></div>
+    <div class="step"><b>3 · Frase</b><span>L'LLM scrive per ognuna una frase caratteristica: sapori, consistenza, occasione.</span></div>
     <div class="arrow">→</div>
-    <div class="step"><b>4 · Salvo</b><span>Frase, metadati ed embedding nel database della RAG.</span></div>
+    <div class="step"><b>4 · Embedding</b><span>Frase + titolo + tag + ingredienti diventano un vettore di 384 numeri.</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>5 · Salvo</b><span>92 ricette con frase, metadati ed embedding nel database della RAG.</span></div>
   </div>
-  <div class="grid g2" style="margin-top:24px">
+  <div class="grid g3" style="margin-top:24px">
     <div class="card"><h2>Perché la frase caratteristica</h2><p>I riassunti di Spoonacular parlano di prezzo e punteggi. Le persone chiedono «qualcosa di cremoso e veloce»: la frase porta la ricetta nello stesso linguaggio della domanda.</p></div>
     <div class="card"><h2>Perché un ingest separato</h2><p>Spoonacular viene interrogato una volta sola, non a ogni chat: risposte più rapide, quota gratuita preservata, e il chatbot funziona anche se Spoonacular non risponde.</p></div>
+    <div class="card"><h2>Perché il controllo</h2><p>La fonte a volte sbaglia: una ricetta «vegana» con brodo di manzo, tempi di 45 minuti messi d'ufficio. Meglio scartare o dire «non indicato» che dare all'utente un dato falso.</p></div>
   </div>
   <span class="num">5</span>
 </section>
@@ -154,18 +166,20 @@
   <h1>La ricerca è un tool: decide l'LLM quando usarla</h1>
   <div class="grid g2" style="flex:1; align-items:start">
     <div class="chat">
+      <p class="caption">Una conversazione reale con il chatbot, abbreviata</p>
       <div class="msg u">Cosa cucino stasera?</div>
-      <div class="msg a">Volentieri! Hai poco tempo o puoi dedicarti con calma? E c'è un ingrediente che vorresti usare?</div>
-      <div class="msg u">Poco tempo, ho dei ceci. Mi piace l'indiano.</div>
-      <div class="msg t">search_recipes({ query: "quick chickpea curry, indian flavors", max_ready_time: 30 })</div>
-      <div class="msg a">Ho tre idee per te: un curry di ceci al cocco pronto in 25 minuti…</div>
+      <div class="msg a">Ti aiuto volentieri! Che voglia hai: qualcosa di caldo come una zuppa o un curry, una pasta, o un piatto fresco? E quanto tempo hai?</div>
+      <div class="msg u">Qualcosa di caldo e speziato con i ceci, mi piace la cucina indiana. Sono allergico alle arachidi.</div>
+      <div class="msg t">update_user_profile({ intolerances: ["peanut"], favorite_cuisines: ["indian"], liked_ingredients: ["chickpea"] })<br>search_recipes({ query: "warm spicy Indian chickpea curry…", exclude_ingredients: ["peanut"] })</div>
+      <div class="msg a">Mi sono segnato che sei allergico alle arachidi. Ecco due idee: un chana masala vegano pronto in 30 minuti e un curry di ceci e zucca…</div>
     </div>
     <div>
       <ul class="small">
         <li><b>Nessuna ricerca inutile:</b> al primo messaggio la richiesta è incompleta, quindi il modello chiede e non cerca.</li>
         <li><b>Ricerca allineata alla domanda finale:</b> la query raccoglie tutto ciò che è emerso nella conversazione.</li>
         <li><b>Ricerca per significato:</b> la query diventa un vettore e si confronta con quelli delle ricette (somiglianza del coseno).</li>
-        <li><b>Vincoli nel codice, non solo nel prompt:</b> allergie e ingredienti sgraditi del profilo sono esclusi da ogni ricerca.</li>
+        <li><b>Vincoli nel codice, non solo nel prompt:</b> allergie e ingredienti sgraditi del profilo sono esclusi da ogni ricerca, confrontando parole intere («egg» non esclude «eggplant»).</li>
+        <li><b>Schede coerenti con il testo:</b> il modello indica quali ricette propone e l'interfaccia mostra solo quelle, non tutte quelle trovate.</li>
       </ul>
     </div>
   </div>
@@ -174,16 +188,17 @@
 
 <section class="slide">
   <p class="kicker">System prompt</p>
-  <h1>Sei sezioni, ognuna con uno scopo</h1>
-  <div class="grid g3">
-    <div class="card"><span class="tag">Ruolo</span><p>«Assistente intelligente per la ricerca di ricette plant-based»: restituire dal database le ricette pertinenti.</p></div>
-    <div class="card"><span class="tag">Dati conosciuti</span><p>Elenco dei campi di ogni ricetta: id, title, phrase, summary, ingredients, instructions, tags, sourceUrl. Il modello sa cosa può usare.</p></div>
-    <div class="card"><span class="tag">Quando cercare</span><p>Richiesta vaga: una o due domande. Richiesta chiara: ricerca immediata. Saluti: nessuna ricerca.</p></div>
-    <div class="card"><span class="tag">Comportamento</span><p>Non inventare ricette. Solo i dati pertinenti. Risposte concise. Linguaggio naturale, senza termini tecnici.</p></div>
-    <div class="card"><span class="tag">Memoria</span><p>Come leggere le preferenze salvate e quando salvarne di nuove: solo fatti stabili, non le voglie del momento.</p></div>
-    <div class="card"><span class="tag">Limiti</span><p>Allergie come questione di sicurezza, nessun consiglio medico, alternativa vegetale se viene chiesta la carne.</p></div>
+  <h1>Sette sezioni, ognuna con uno scopo</h1>
+  <div class="grid g4">
+    <div class="card"><span class="tag">Ruolo</span><p>«Assistente per la ricerca di ricette plant-based»: restituire dal database le ricette pertinenti.</p></div>
+    <div class="card"><span class="tag">Dati conosciuti</span><p>I campi di ogni ricetta: titolo, frase, ingredienti, procedimento, tag, tempo. Il tempo può mancare.</p></div>
+    <div class="card"><span class="tag">Quando cercare</span><p>Richiesta vaga: una o due domande. Richiesta chiara: ricerca subito. Saluti: nessuna ricerca.</p></div>
+    <div class="card"><span class="tag">Memoria</span><p>Salvare solo fatti stabili. Le intolleranze vincolano sempre, i gusti orientano senza essere requisiti.</p></div>
+    <div class="card"><span class="tag">Come rispondere</span><p>Non inventare ricette né tempi. Solo i dati pertinenti, risposte concise, nessun termine tecnico.</p></div>
+    <div class="card"><span class="tag new">Schede ricetta</span><p>Chiudere la risposta con la riga <code>&lt;schede&gt;</code> e gli id delle ricette proposte: il server la toglie e mostra solo quelle.</p></div>
+    <div class="card"><span class="tag">Limiti</span><p>Allergie come questione di sicurezza, nessun consiglio medico, alternativa vegetale se si chiede la carne.</p></div>
+    <div class="why" style="margin-top:0; align-self:center"><p style="font-size:17px"><b>Perché così:</b> ogni regola è accompagnata dal suo motivo. Un modello che capisce il perché si comporta bene anche nei casi che il prompt non ha previsto.</p></div>
   </div>
-  <div class="why"><p><b>Perché così:</b> ogni regola è accompagnata dal suo motivo. Un modello che capisce il perché si comporta bene anche nei casi che il prompt non ha previsto.</p></div>
   <span class="num">7</span>
 </section>
 
@@ -204,15 +219,42 @@
       <ul>
         <li>Intolleranze, ingredienti amati e detestati, cucine preferite, note.</li>
         <li>Lo aggiorna l'LLM con un tool, quando l'utente rivela qualcosa di stabile.</li>
-        <li>Vale anche nelle chat successive.</li>
+        <li>Vale anche nelle chat successive: le intolleranze filtrano ogni ricerca, i gusti la orientano soltanto.</li>
       </ul>
     </div>
   </div>
   <div class="grid g2" style="margin-top:20px">
-    <div class="why" style="margin-top:0"><p><b>Trasparenza:</b> l'utente vede sempre cosa è stato memorizzato e può cancellarlo con un clic.</p></div>
+    <div class="why" style="margin-top:0"><p><b>Trasparenza:</b> l'utente vede sempre cosa è stato memorizzato e può cancellarlo con un clic, anche da telefono.</p></div>
     <div class="why" style="margin-top:0"><p><b>Finestra scorrevole:</b> costo e tempi di risposta restano stabili anche nelle chat lunghe; ciò che conta davvero è già nel profilo.</p></div>
   </div>
   <span class="num">8</span>
+</section>
+
+<section class="slide">
+  <p class="kicker">Verifica sui dati reali</p>
+  <h1>Cosa è emerso provando il chatbot</h1>
+  <table class="fixes">
+    <tr><th>Problema osservato</th><th>Causa</th><th>Correzione</th></tr>
+    <tr><td>Un «curry vegano» con brodo d'ossa di manzo</td><td>Il filtro <code>diet=vegan</code> di Spoonacular a volte sbaglia</td><td>L'ingest controlla gli ingredienti e scarta carne, pesce e gelatina</td></tr>
+    <tr><td>71 ricette su 93 «pronte in 45 minuti», anche un frullato</td><td>Spoonacular scrive 45 quando non conosce il tempo</td><td>Tempo «non indicato»: il modello non lo stima e non lo cita</td></tr>
+    <tr><td>Sotto la risposta, schede di ricette che il modello aveva scartato</td><td>L'interfaccia mostrava tutto ciò che la ricerca trovava</td><td>Il modello indica le ricette proposte; si mostrano solo quelle</td></tr>
+    <tr><td>«Non ho trovato un'insalata con i ceci», ma i ceci non erano richiesti</td><td>I gusti salvati trattati come requisiti</td><td>Nel prompt: le intolleranze vincolano, i gusti orientano</td></tr>
+    <tr><td>L'allergia alle uova escludeva le melanzane («eggplant»)</td><td>Confronto per sottostringa</td><td>Confronto per parola intera, plurali compresi</td></tr>
+  </table>
+  <div class="why"><p><b>Metodo:</b> ogni problema è emerso da una prova con dati e risposte reali, e ogni correzione ha avuto la sua prova dedicata.</p></div>
+  <span class="num">9</span>
+</section>
+
+<section class="slide">
+  <p class="kicker">Verifica</p>
+  <h1>Come ho controllato che funzioni</h1>
+  <div class="grid g2">
+    <div class="card"><h2>Test automatici: <code>npm test</code></h2><p>70 controlli con ricette di prova su ricerca, filtri, memoria, schede e API. Girano in due secondi, senza chiavi né costi. Ho rotto il codice apposta in sei punti: i test se ne sono accorti ogni volta.</p></div>
+    <div class="card"><h2>Conversazioni reali</h2><p>Chat complete con Claude e la RAG vera: richiesta vaga, richiesta completa, «dimmi di più sulla seconda», una bistecca, una nuova chat che ricorda il profilo.</p></div>
+    <div class="card"><h2>Il ciclo dell'agente senza costi</h2><p>Nei test un finto server della Messages API, collegato con <code>ANTHROPIC_BASE_URL</code>, dà risposte preparate: le schede si provano in una chat completa, casi limite compresi, senza consumare crediti.</p></div>
+    <div class="card"><h2>Il deploy, prima di farlo</h2><p>La build di <code>render.yaml</code> eseguita su una copia pulita del repository. Il download del modello di embedding riprova da solo: alla prova il primo tentativo è caduto, il secondo è riuscito.</p></div>
+  </div>
+  <span class="num">10</span>
 </section>
 
 <section class="slide">
@@ -220,10 +262,11 @@
   <h1>Render, piano gratuito, un solo servizio</h1>
   <div class="grid g2">
     <div>
-      <ul>
+      <ul class="small">
         <li>Il file <code>render.yaml</code> descrive build, avvio e variabili: il deploy si ripete identico.</li>
         <li>Le chiavi API si inseriscono nella dashboard, mai nel codice.</li>
         <li>Il database delle ricette viaggia con il repository: online la RAG è subito pronta.</li>
+        <li>La build scarica anche il modello di embedding, riprovando se il download cade. Se non riesce, la build fallisce e la nuova versione non va online.</li>
         <li>L'endpoint di ingest è protetto da un token di amministrazione.</li>
       </ul>
     </div>
@@ -233,7 +276,7 @@
       <p style="margin-top:12px"><b>Compromessi del piano gratuito:</b> il servizio si addormenta dopo 15 minuti di inattività e il disco non è permanente.</p>
     </div>
   </div>
-  <span class="num">9</span>
+  <span class="num">11</span>
 </section>
 
 <section class="slide">
@@ -245,6 +288,7 @@
       <ul>
         <li>Database su file: adatto a centinaia di ricette, non a milioni.</li>
         <li>Ricerca in inglese: l'LLM traduce la richiesta prima di cercare.</li>
+        <li>Per 71 ricette su 92 la fonte non indica il tempo: per le richieste «veloci» il modello ragiona sugli ingredienti.</li>
         <li>Online le conversazioni si azzerano al riavvio del servizio gratuito.</li>
         <li>Il filtro allergie si basa sugli ingredienti dichiarati: l'LLM ricontrolla, ma non sostituisce l'etichetta.</li>
       </ul>
@@ -252,6 +296,7 @@
     <div class="card">
       <h2>Sviluppi</h2>
       <ul>
+        <li>Ingest mirato alle ricette veloci, con il filtro sul tempo di Spoonacular.</li>
         <li>PostgreSQL con pgvector per ricette e conversazioni.</li>
         <li>Risposta in streaming, parola per parola.</li>
         <li>Embedding multilingue per cercare direttamente in italiano.</li>
@@ -261,7 +306,7 @@
     </div>
   </div>
   <div class="why"><p><b>In sintesi:</b> la conversazione guida la ricerca, la RAG garantisce ricette reali, la memoria rende ogni chat più personale della precedente.</p></div>
-  <span class="num">10</span>
+  <span class="num">12</span>
 </section>
 
 </body>
