@@ -150,7 +150,9 @@ dell'API di Claude risponde un finto server locale con risposte preparate. I fil
 | `cards.test.js` | Schede ricetta: in una chat completa compaiono solo le ricette proposte dal modello |
 | `api.test.js` | Il server vero su una porta libera: validazioni, messaggi d'errore, memoria |
 
-Serve il modello di embedding: se non è ancora in cache, il primo `npm test` lo scarica.
+Serve il modello di embedding: se non è ancora in cache, il primo `npm test` lo scarica, riprovando
+se il download cade. I file di test girano uno alla volta, così il modello non si scarica tre volte
+in parallelo.
 
 ## Deploy su Render
 

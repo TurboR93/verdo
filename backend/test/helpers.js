@@ -56,8 +56,18 @@ export const RECIPES = [
 
 /** Popola la RAG temporanea con le ricette di prova, con embedding veri. */
 export async function seedRag() {
-  const { embed } = await import('../src/rag/embeddings.js');
+  const { embed, warmUp } = await import('../src/rag/embeddings.js');
   const { upsert } = await import('../src/rag/vectorStore.js');
+  // Al primo giro il modello si scarica (circa 25 MB) e il download a volte cade:
+  // si riprova come fa il server.
+  try {
+    await warmUp({ attempts: 5 });
+  } catch (err) {
+    throw new Error(
+      `Modello di embedding non disponibile (${err.message}). Serve la rete al primo giro; ` +
+        'per scaricarlo a parte: npm run prepare-model --prefix backend',
+    );
+  }
   const text = (r) => `${r.phrase} ${r.title} Tags: ${r.tags.join(', ')}. Ingredients: ${r.ingredients.join(', ')}.`;
   const vectors = await embed(RECIPES.map(text));
   return upsert(RECIPES.map((recipe, i) => ({ ...recipe, embedding: vectors[i] })));
