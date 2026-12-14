@@ -18,7 +18,13 @@ try {
     const label = job.query ? `"${job.query}"` : 'le più popolari';
     process.stdout.write(`Ingest ${label} (${job.number})… `);
     const result = await ingestRecipes(job);
-    console.log(`aggiunte ${result.added}, già presenti ${result.skipped}, totale ${result.total}`);
+    console.log(
+      `aggiunte ${result.added}, già presenti ${result.skipped}, ` +
+        `scartate ${result.rejected.length}, totale ${result.total}`,
+    );
+    for (const { title, found } of result.rejected) {
+      console.log(`  scartata perché non vegana: ${title} (${found.join('; ')})`);
+    }
   }
   console.log('Fatto: la RAG è in backend/data/recipes.json');
 } catch (err) {

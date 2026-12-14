@@ -45,6 +45,29 @@ const stripHtml = (html = '') => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' 
 const truncate = (text, max) => (text.length > max ? text.slice(0, max).trimEnd() + '…' : text);
 const safeUrl = (url) => (typeof url === 'string' && /^https?:\/\//.test(url) ? url : null);
 
+// Quando non conosce il tempo di una ricetta, Spoonacular scrive 45 minuti e lascia
+// vuoti preparazione e cottura. Un tempo inventato è peggio di nessun tempo: in quel
+// caso readyInMinutes resta null ("non indicato").
+const PLACEHOLDER_MINUTES = 45;
+const isKnown = (minutes) => Number.isFinite(minutes) && minutes > 0;
+
+function readyTime(recipe) {
+  if (!isKnown(recipe.readyInMinutes)) return null;
+  const placeholder =
+    recipe.readyInMinutes === PLACEHOLDER_MINUTES &&
+    !isKnown(recipe.preparationMinutes) &&
+    !isKnown(recipe.cookingMinutes);
+  return placeholder ? null : recipe.readyInMinutes;
+}
+
+// Le descrizioni di Spoonacular ripetono il tempo ("takes about 45 minutes"): quando il
+// tempo non è attendibile quelle frasi vanno tolte, altrimenti l'LLM lo cita lo stesso.
+export const dropTimeSentences = (text) =>
+  (text.match(/[^.!?]+[.!?]*\s*/g) ?? [text])
+    .filter((sentence) => !/\b\d+\s*minutes?\b/i.test(sentence))
+    .join('')
+    .trim();
+
 /** Converte una ricetta Spoonacular nel formato dei documenti della RAG (senza embedding). */
 function toDocument(recipe) {
   const instructions = (recipe.analyzedInstructions ?? [])
@@ -58,16 +81,19 @@ function toDocument(recipe) {
     ...(recipe.diets ?? []),
   ].map((tag) => tag.toLowerCase());
 
+  const readyInMinutes = readyTime(recipe);
+  const summary = stripHtml(recipe.summary);
+
   return {
     id: recipe.id,
     title: recipe.title,
     sourceUrl: safeUrl(recipe.sourceUrl),
     image: safeUrl(recipe.image),
-    summary: truncate(stripHtml(recipe.summary), 500),
+    summary: truncate(readyInMinutes === null ? dropTimeSentences(summary) : summary, 500),
     ingredients: (recipe.extendedIngredients ?? []).map((ing) => ing.original).filter(Boolean),
     instructions,
     tags: [...new Set(tags)],
-    readyInMinutes: recipe.readyInMinutes ?? null,
+    readyInMinutes,
     servings: recipe.servings ?? null,
     glutenFree: Boolean(recipe.glutenFree),
     dairyFree: Boolean(recipe.dairyFree),

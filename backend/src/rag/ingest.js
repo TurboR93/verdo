@@ -9,9 +9,22 @@ import { config } from '../config.js';
 import { getClient } from '../llm/client.js';
 import { fetchRecipes } from './spoonacular.js';
 import { embed } from './embeddings.js';
-import { hasRecipe, upsert } from './vectorStore.js';
+import { hasRecipe, remove, upsert } from './vectorStore.js';
 
 const PHRASE_BATCH = 10;
+
+// Il vincolo plant-based non si affida solo al filtro "vegan" di Spoonacular, che a
+// volte sbaglia (es. un curry con brodo d'ossa di manzo). Si scartano le ricette con
+// carne, pesce o gelatina tra gli ingredienti, a meno che la riga indichi un sostituto
+// vegetale ("vegan sausage", "chicken-style seasoning", "vegetable or chicken broth").
+const ANIMAL_WORDS =
+  /\b(beef|chicken|pork|bacon|ham|lamb|turkey|veal|sausages?|pepperoni|prosciutto|salami|chorizo|fish|salmon|tuna|cod|shrimps?|prawns?|crab|lobster|anchov(?:y|ies)|sardines?|clams?|mussels?|oysters?|scallops?|gelatine?|lard|bone broth)\b/i;
+const PLANT_QUALIFIERS =
+  /\b(vegan|vegetarian|plant[- ]based|meatless|meat[- ]free|free|style|substitute|replacer|imitation|soy|tofu|seitan|tempeh|jackfruit|mushrooms?|vegetables?|veggie|lettuce)\b/i;
+
+/** Ingredienti di origine animale trovati nella ricetta (vuoto se è davvero vegana). */
+export const animalIngredients = (recipe) =>
+  recipe.ingredients.filter((line) => ANIMAL_WORDS.test(line) && !PLANT_QUALIFIERS.test(line));
 
 const PHRASE_PROMPT = `For each recipe below, write ONE characteristic sentence in English (max 30 words) that captures what makes the dish distinctive: main flavors, texture, and the occasion it suits. Be concrete and appetizing; do not just repeat the title.
 
@@ -71,13 +84,21 @@ const embeddingText = (doc) =>
 
 /**
  * Esegue un ingest. Le ricette già presenti vengono saltate, a meno di `force`.
- * Ritorna un riepilogo { fetched, added, skipped, total }.
+ * Le ricette non vegane vengono scartate (e tolte dal database se c'erano già).
+ * Ritorna un riepilogo { fetched, added, skipped, rejected, total }.
  */
 export async function ingestRecipes({ query, number = 20, offset = 0, force = false } = {}) {
   const fetched = await fetchRecipes({ query, number, offset });
 
+  const rejected = fetched
+    .map((recipe) => ({ id: recipe.id, title: recipe.title, found: animalIngredients(recipe) }))
+    .filter((entry) => entry.found.length);
+  const rejectedIds = new Set(rejected.map((entry) => entry.id));
+  if (rejected.length) await remove([...rejectedIds]);
+
   const fresh = [];
   for (const recipe of fetched) {
+    if (rejectedIds.has(recipe.id)) continue;
     if (force || !(await hasRecipe(recipe.id))) fresh.push(recipe);
   }
 
@@ -97,7 +118,8 @@ export async function ingestRecipes({ query, number = 20, offset = 0, force = fa
   return {
     fetched: fetched.length,
     added: fresh.length,
-    skipped: fetched.length - fresh.length,
+    skipped: fetched.length - rejected.length - fresh.length,
+    rejected,
     total,
   };
 }

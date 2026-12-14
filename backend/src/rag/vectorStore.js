@@ -68,6 +68,15 @@ export async function upsert(documents) {
   return recipes.length;
 }
 
+/** Elimina i documenti con questi id. Ritorna il numero di ricette rimaste. */
+export async function remove(ids) {
+  const toRemove = new Set(ids);
+  const before = (await load()).recipes.length;
+  store.recipes = store.recipes.filter((recipe) => !toRemove.has(recipe.id));
+  if (store.recipes.length !== before) await persist();
+  return store.recipes.length;
+}
+
 // I vettori sono normalizzati: il prodotto scalare coincide con la somiglianza del coseno.
 function similarity(a, b) {
   let sum = 0;
