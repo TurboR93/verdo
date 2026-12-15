@@ -33,12 +33,12 @@ download a volte si interrompe: il server riprova da solo. Per scaricarlo in ant
 
 | Richiesta | Dove si trova | In breve |
 |---|---|---|
-| Front end in stile chat | `frontend/` (React + Vite) | Chat, schede ricetta con foto, pannello "Cosa ricordo di te" |
+| Front end in stile chat | `frontend/` (React + Vite) | Chat che riprende dopo un ricaricamento, elenco delle chat, schede ricetta con foto, pannello "Cosa ricordo di te" |
 | Back end con AI integrata | `backend/` (Node.js + Express) | `src/server.js` espone le API, `src/llm/agent.js` gestisce il dialogo con l'LLM |
 | System prompt | `backend/src/llm/systemPrompt.js` | Ruolo, struttura dei dati, quando cercare, istruzioni di comportamento |
 | RAG | `backend/src/rag/` | Ingest da Spoonacular, embedding, database vettoriale, tool dell'LLM |
-| Sistema di memoria | `backend/src/memory/store.js` | Conversazioni persistenti + profilo utente a lungo termine |
-| Test | `backend/test/` | 77 controlli automatici, senza chiavi (vedi sotto) |
+| Sistema di memoria | `backend/src/memory/store.js` | Chat salvate e riapribili + profilo utente a lungo termine |
+| Test | `backend/test/` | 86 controlli automatici, senza chiavi (vedi sotto) |
 | Deploy | `render.yaml` | Un solo servizio gratuito su Render |
 | Presentazione | `docs/` | PDF con le motivazioni delle scelte |
 
@@ -114,14 +114,18 @@ Due correzioni ai dati di Spoonacular, applicate durante l'ingest:
 
 ## La memoria
 
-- **Conversazione** — i messaggi di ogni chat sono salvati su disco; gli ultimi 20 vengono riletti
-  dall'LLM a ogni turno, insieme alle ricette appena mostrate (così «dimmi di più sulla seconda» funziona).
+- **Conversazioni** — ogni chat è salvata per intero su disco: domande, risposte, orari e le schede
+  mostrate a ogni risposta. Dopo un ricaricamento della pagina la chat in corso riprende da dove era
+  rimasta, e dall'elenco «Le tue chat» si riapre una conversazione precedente (le ultime 30 per utente).
+  All'LLM arrivano solo gli ultimi 20 messaggi, insieme alle ricette appena mostrate (così «dimmi di
+  più sulla seconda» funziona): costo e tempi di risposta restano stabili anche nelle chat lunghe.
 - **Profilo** — dieta, intolleranze, ingredienti graditi e sgraditi, cucine preferite, note.
   Lo aggiorna l'LLM quando l'utente rivela qualcosa di stabile, e vale anche nelle chat successive.
 
 A ogni messaggio il backend inserisce un blocco `<memoria>` con profilo e ricette recenti prima del
-testo dell'utente. I dati stanno in `backend/data/memory.json`; l'utente è riconosciuto da un id
-salvato nel `localStorage` del browser.
+testo dell'utente. I dati stanno in `backend/data/memory.json`. L'utente e la chat in corso sono
+riconosciuti da due id salvati nel `localStorage` del browser. «Dimentica tutto» cancella profilo e
+chat.
 
 ## API del backend
 
@@ -129,6 +133,8 @@ salvato nel `localStorage` del browser.
 |---|---|---|
 | `POST` | `/api/chat` | `{ userId, sessionId, message }` → `{ reply, recipes, profile }` |
 | `POST` | `/api/rag/ingest` | `{ query?, number?, offset?, force? }` → importa ricette da Spoonacular nella RAG. Online richiede l'header `x-admin-token` |
+| `GET` | `/api/sessions/:userId` | Chat salvate, dalla più recente: titolo, date, numero di messaggi |
+| `GET` | `/api/sessions/:userId/:sessionId` | Una chat completa, con le schede di ogni risposta (404 se non esiste) |
 | `GET` | `/api/memory/:userId` | Profilo salvato |
 | `DELETE` | `/api/memory/:userId` | Cancella profilo e conversazioni |
 | `GET` | `/api/health` | Stato del server, chiavi, numero di ricette nella RAG |
@@ -139,17 +145,17 @@ salvato nel `localStorage` del browser.
 npm test
 ```
 
-Sono 77 controlli e girano in un paio di secondi. Non servono chiavi e non si spende niente: i test
+Sono 86 controlli e girano in un paio di secondi. Non servono chiavi e non si spende niente: i test
 usano file temporanei e ricette di prova, e non leggono le chiavi di `backend/.env`. Al posto
 dell'API di Claude risponde un finto server locale con risposte preparate. I file sono in
 `backend/test/`:
 
 | File | Cosa controlla |
 |---|---|
-| `rag.test.js` | Ricerca semantica, filtri (tempo, ingredienti esclusi, allergie del profilo), errori dei tool, memoria breve e lunga |
+| `rag.test.js` | Ricerca semantica, filtri (tempo, ingredienti esclusi, allergie del profilo), errori dei tool, profilo, chat salvate (storico completo, titolo, elenco) |
 | `filters.test.js` | Parole da evitare ("egg" esclude le uova ma non le melanzane) e sinonimi ("coriander" trova "cilantro"), scarto delle ricette non vegane, tempi segnaposto di Spoonacular |
-| `cards.test.js` | Schede ricetta: in una chat completa compaiono solo le ricette proposte dal modello |
-| `api.test.js` | Il server vero su una porta libera: validazioni, messaggi d'errore, memoria |
+| `cards.test.js` | Schede ricetta: in una chat completa compaiono solo le ricette proposte dal modello, e la chat riaperta le mostra uguali |
+| `api.test.js` | Il server vero su una porta libera: validazioni, messaggi d'errore, memoria, chat salvate (anche nel formato precedente) |
 
 Serve il modello di embedding: se non è ancora in cache, il primo `npm test` lo scarica, riprovando
 se il download cade. I file di test girano uno alla volta, così il modello non si scarica tre volte
@@ -170,7 +176,7 @@ nemmeno dopo cinque tentativi, la build fallisce e Render non mette online la nu
 
 Limiti del piano gratuito: il servizio si addormenta dopo 15 minuti di inattività (il primo
 messaggio dopo la pausa impiega circa un minuto) e il disco non è permanente, quindi
-`memory.json` si azzera a ogni riavvio. Per conversazioni davvero persistenti online serve
+`memory.json`, con chat e profili, si azzera a ogni riavvio. Per conversazioni davvero persistenti online serve
 un database esterno (vedi sotto).
 
 ## Configurazione

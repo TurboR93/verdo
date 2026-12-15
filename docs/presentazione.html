@@ -110,13 +110,13 @@
   <p class="kicker">Architettura</p>
   <h1>Quattro blocchi, un solo servizio</h1>
   <div class="flow">
-    <div class="step"><b>Front end</b><span>React + Vite. Chat, schede delle ricette proposte, pannello «Cosa ricordo di te», anche da telefono.</span></div>
+    <div class="step"><b>Front end</b><span>React + Vite. Chat con le schede delle ricette proposte, elenco delle chat salvate, pannello «Cosa ricordo di te», anche da telefono.</span></div>
     <div class="arrow">→</div>
-    <div class="step"><b>API Express</b><span><code>POST /api/chat</code><br><code>POST /api/rag/ingest</code><br><code>GET /api/memory</code></span></div>
+    <div class="step"><b>API Express</b><span><code>POST /api/chat</code><br><code>POST /api/rag/ingest</code><br><code>GET /api/sessions</code><br><code>GET /api/memory</code></span></div>
     <div class="arrow">→</div>
     <div class="step"><b>Agente LLM</b><span>System prompt + cronologia + tool. Decide se rispondere o cercare.</span></div>
     <div class="arrow">→</div>
-    <div class="step"><b>RAG e memoria</b><span>Database vettoriale delle ricette e profilo dell'utente.</span></div>
+    <div class="step"><b>RAG e memoria</b><span>Database vettoriale delle ricette, chat salvate e profilo dell'utente.</span></div>
   </div>
   <div class="grid g3" style="margin-top:26px">
     <div class="card"><h2>Separazione netta</h2><p>Ogni deliverable ha la sua cartella: <code>llm/</code>, <code>rag/</code>, <code>memory/</code>. Si legge e si modifica un pezzo senza toccare gli altri.</p></div>
@@ -134,7 +134,7 @@
     <tr><td>Front end</td><td>React + Vite</td><td>Una chat è stato che cambia nel tempo: i componenti React la descrivono in modo naturale. Vite dà avvio e build immediati.</td></tr>
     <tr><td>Back end</td><td>Node.js + Express</td><td>Stesso linguaggio del front end; regge bene molte chiamate di rete in contemporanea (LLM, Spoonacular); c'è l'SDK ufficiale di Claude.</td></tr>
     <tr><td>LLM</td><td>Claude (function calling)</td><td>Affidabile nel decidere quando usare un tool e nel rispettare istruzioni lunghe. Il modello si cambia con una variabile d'ambiente.</td></tr>
-    <tr><td>Embedding</td><td>all-MiniLM-L6-v2, in locale</td><td>Gira dentro Node: nessuna chiave in più, nessun costo per ricerca, 384 dimensioni, leggero abbastanza per un piano gratuito.</td></tr>
+    <tr><td>Embedding</td><td>all-MiniLM-L6-v2, in locale</td><td>Claude non ha un'API di embedding. Questo modello gira dentro Node: nessuna chiave in più, nessun costo per ricerca, 384 dimensioni, leggero abbastanza per un piano gratuito.</td></tr>
     <tr><td>Database</td><td>File JSON</td><td>Con poche centinaia di ricette il confronto con tutti i vettori richiede millisecondi. Il modulo è isolato: si sostituisce con pgvector senza toccare il resto.</td></tr>
   </table>
   <span class="num">4</span>
@@ -208,11 +208,11 @@
   <h1>Due memorie, perché servono a cose diverse</h1>
   <div class="grid g2">
     <div class="card">
-      <h2>Conversazione · breve termine</h2>
+      <h2>Conversazioni · per sessione</h2>
       <ul>
-        <li>Ogni messaggio è salvato su disco, per sessione.</li>
-        <li>Gli ultimi 20 vengono riletti dal modello a ogni turno.</li>
-        <li>Con le ricette appena mostrate: «dimmi di più sulla seconda» funziona.</li>
+        <li>Ogni chat è salvata per intero su disco, con le schede mostrate a ogni risposta.</li>
+        <li>Dopo un ricaricamento la chat riprende; dall'elenco si riapre una chat precedente.</li>
+        <li>Al modello arrivano gli ultimi 20 messaggi e le ricette appena mostrate: «dimmi di più sulla seconda» funziona.</li>
       </ul>
     </div>
     <div class="card">
@@ -225,8 +225,8 @@
     </div>
   </div>
   <div class="grid g2" style="margin-top:20px">
-    <div class="why" style="margin-top:0"><p><b>Trasparenza:</b> l'utente vede sempre cosa è stato memorizzato e può cancellarlo con un clic, anche da telefono.</p></div>
-    <div class="why" style="margin-top:0"><p><b>Finestra scorrevole:</b> costo e tempi di risposta restano stabili anche nelle chat lunghe; le preferenze stabili restano nel profilo.</p></div>
+    <div class="why" style="margin-top:0"><p><b>Trasparenza:</b> l'utente vede sempre cosa è stato memorizzato e può cancellarlo con un clic, chat comprese.</p></div>
+    <div class="why" style="margin-top:0"><p><b>Finestra scorrevole:</b> la chat si conserva intera, ma il modello ne rilegge solo la parte recente: costo e tempi restano stabili anche nelle chat lunghe.</p></div>
   </div>
   <span class="num">8</span>
 </section>
@@ -251,8 +251,8 @@
   <p class="kicker">Verifica</p>
   <h1>Come ho controllato che funzioni</h1>
   <div class="grid g2">
-    <div class="card"><h2>Test automatici: <code>npm test</code></h2><p>77 controlli con ricette di prova su ricerca, filtri, memoria, schede e API. Girano in due secondi, senza chiavi né costi. Ho rotto il codice apposta in otto punti: i test se ne sono accorti ogni volta.</p></div>
-    <div class="card"><h2>Conversazioni reali</h2><p>Chat complete con Claude e la RAG vera: richiesta vaga, richiesta completa, «dimmi di più sulla seconda», una bistecca, una nuova chat che ricorda il profilo.</p></div>
+    <div class="card"><h2>Test automatici: <code>npm test</code></h2><p>86 controlli con ricette di prova su ricerca, filtri, memoria, chat salvate, schede e API. Girano in due secondi, senza chiavi né costi. Ho rotto il codice apposta in otto punti: i test se ne sono accorti ogni volta.</p></div>
+    <div class="card"><h2>Conversazioni reali</h2><p>Chat complete con Claude e la RAG vera: richiesta vaga, richiesta completa, «dimmi di più sulla seconda», una bistecca, una nuova chat che ricorda il profilo, una chat ripresa dopo il riavvio del server.</p></div>
     <div class="card"><h2>Il ciclo dell'agente senza costi</h2><p>Nei test un finto server della Messages API, collegato con <code>ANTHROPIC_BASE_URL</code>, dà risposte preparate: le schede si provano in una chat completa, casi limite compresi, senza consumare crediti.</p></div>
     <div class="card"><h2>Il deploy, prima di farlo</h2><p>La build di <code>render.yaml</code> eseguita su una copia pulita del repository. Il download del modello di embedding riprova da solo: alla prova il primo tentativo è caduto, il secondo è riuscito.</p></div>
   </div>
@@ -291,7 +291,7 @@
         <li>Database su file: adatto a centinaia di ricette, non a milioni.</li>
         <li>Ricerca in inglese: l'LLM traduce la richiesta prima di cercare.</li>
         <li>Per 71 ricette su 92 la fonte non indica il tempo: per le richieste «veloci» il modello ragiona sugli ingredienti.</li>
-        <li>Online le conversazioni si azzerano al riavvio del servizio gratuito.</li>
+        <li>Le chat stanno in un file: online, sul piano gratuito di Render, si azzerano a ogni riavvio del servizio.</li>
         <li>Il filtro allergie si basa sugli ingredienti dichiarati: l'LLM ricontrolla, ma non sostituisce l'etichetta.</li>
       </ul>
     </div>
