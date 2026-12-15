@@ -6,21 +6,20 @@ gusti e vincoli, cerca le ricette più pertinenti in una **RAG** costruita a par
 
 ## Avvio in locale
 
-Servono Node.js 20+ e due chiavi API: [Claude](https://platform.claude.com/) e
-[Spoonacular](https://spoonacular.com/food-api/console) (basta il piano gratuito).
+Servono Node.js 20+ e una chiave [Claude API](https://platform.claude.com/).
 
 ```bash
 npm run setup                            # dipendenze di root, backend e frontend
-cp backend/.env.example backend/.env     # poi inserisci le due chiavi in backend/.env
-npm run ingest                           # popola la RAG (circa 100 ricette, una volta sola)
+cp backend/.env.example backend/.env     # poi inserisci la chiave Claude in backend/.env
 npm run dev                              # backend su :3001, frontend su :5173
 ```
 
 Su Windows il secondo comando è `copy backend\.env.example backend\.env`.
 
-La RAG è già nel repository (`backend/data/recipes.json`): `npm run ingest` serve solo per rifarla
-o per aggiungere ricette. Il piano gratuito di Spoonacular dà 50 punti al giorno e un ingest
-completo ne consuma circa 17.
+La RAG è già nel repository (`backend/data/recipes.json`, 92 ricette), quindi per usare la chat
+non serve altro. `npm run ingest` serve solo per rifarla o per aggiungere ricette e richiede anche
+una chiave [Spoonacular](https://spoonacular.com/food-api/console): basta il piano gratuito, che dà
+50 punti al giorno, e un ingest completo ne consuma circa 17.
 
 Apri http://localhost:5173. Stato del server e numero di ricette nella RAG:
 http://localhost:3001/api/health.
@@ -40,7 +39,7 @@ download a volte si interrompe: il server riprova da solo. Per scaricarlo in ant
 | Sistema di memoria | `backend/src/memory/store.js` | Chat salvate e riapribili + profilo utente a lungo termine |
 | Test | `backend/test/` | 86 controlli automatici, senza chiavi (vedi sotto) |
 | Deploy | `render.yaml` | Un solo servizio gratuito su Render |
-| Presentazione | `docs/` | PDF con le motivazioni delle scelte |
+| Presentazione | [`docs/Presentazione_Verdo.pdf`](docs/Presentazione_Verdo.pdf) | PDF con le motivazioni delle scelte |
 
 ## La RAG
 
@@ -165,10 +164,11 @@ in parallelo.
 
 In produzione il backend distribuisce anche il front end compilato: un solo servizio, un solo indirizzo.
 
-1. Esegui `npm run ingest` in locale: crea `backend/data/recipes.json`, che va incluso nel repository.
-2. Pubblica il progetto su GitHub.
-3. Su [render.com](https://render.com): **New → Blueprint**, scegli il repository. Render legge `render.yaml`.
-4. Inserisci `ANTHROPIC_API_KEY` e `SPOONACULAR_API_KEY` quando richiesto.
+1. Su [render.com](https://render.com): **New → Blueprint**, scegli il repository su GitHub. Render legge `render.yaml`.
+2. Inserisci `ANTHROPIC_API_KEY` e `SPOONACULAR_API_KEY` quando richiesto (la seconda serve solo all'ingest).
+
+La RAG online è `backend/data/recipes.json`, già nel repository. Se la rifai in locale con
+`npm run ingest`, committa il file aggiornato: Render lo prende al deploy successivo.
 
 Online il modello è Claude Haiku 5.5 (`ANTHROPIC_MODEL` in `render.yaml`): il link è pubblico e
 ogni messaggio si paga con la chiave del progetto, quindi conviene anche un limite di spesa nella
