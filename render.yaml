@@ -14,6 +14,12 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
+      # Online il link è pubblico: Haiku costa molto meno di Opus. Haiku 5.5 non ha
+      # un modello di riserva lato server, quindi il fallback resta spento.
+      - key: ANTHROPIC_MODEL
+        value: claude-haiku-5-5
+      - key: ANTHROPIC_FALLBACKS
+        value: "off"
       - key: ANTHROPIC_API_KEY
         sync: false # da inserire a mano nella dashboard
       - key: SPOONACULAR_API_KEY

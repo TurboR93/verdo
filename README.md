@@ -170,6 +170,10 @@ In produzione il backend distribuisce anche il front end compilato: un solo serv
 3. Su [render.com](https://render.com): **New → Blueprint**, scegli il repository. Render legge `render.yaml`.
 4. Inserisci `ANTHROPIC_API_KEY` e `SPOONACULAR_API_KEY` quando richiesto.
 
+Online il modello è Claude Haiku 5.5 (`ANTHROPIC_MODEL` in `render.yaml`): il link è pubblico e
+ogni messaggio si paga con la chiave del progetto, quindi conviene anche un limite di spesa nella
+console Anthropic. Per usare un altro modello basta cambiare la variabile nella dashboard di Render.
+
 La build installa le dipendenze, compila il front end e scarica il modello di embedding
 (`npm run prepare-model`): online il server lo trova già pronto. Se il download non riesce
 nemmeno dopo cinque tentativi, la build fallisce e Render non mette online la nuova versione.
