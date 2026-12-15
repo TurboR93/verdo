@@ -1,7 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchProfile, forgetUser, getUserId, newSessionId, sendMessage } from './api.js';
+import {
+  fetchChat,
+  fetchProfile,
+  fetchSessions,
+  forgetUser,
+  getSessionId,
+  getUserId,
+  newSessionId,
+  sendMessage,
+  setSessionId as rememberSession,
+} from './api.js';
 import RecipeCard from './components/RecipeCard.jsx';
 import MemoryPanel from './components/MemoryPanel.jsx';
+import ChatList from './components/ChatList.jsx';
 
 const WELCOME = {
   role: 'assistant',
@@ -27,19 +38,51 @@ const emptyProfile = {
 
 export default function App() {
   const [userId] = useState(getUserId);
-  const [sessionId, setSessionId] = useState(newSessionId);
+  const [sessionId, setSessionId] = useState(getSessionId);
   const [messages, setMessages] = useState([WELCOME]);
+  const [sessions, setSessions] = useState([]);
   const [profile, setProfile] = useState(emptyProfile);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  // Su mobile il pannello della memoria è chiuso e si apre dal bottone "Memoria".
+  // Vero mentre si carica una chat salvata (all'avvio o riaprendone una).
+  const [opening, setOpening] = useState(true);
+  // Su mobile chat salvate e memoria stanno in un pannello che si apre dal bottone "Memoria".
   const [memoryOpen, setMemoryOpen] = useState(false);
   const bottomRef = useRef(null);
+  // La chat mostrata adesso: le risposte che arrivano tardi per un'altra chat si ignorano.
+  const currentSession = useRef(sessionId);
+
+  const refreshSessions = () =>
+    fetchSessions(userId)
+      .then((data) => setSessions(data.sessions))
+      .catch(() => {});
+
+  /** Mostra una chat salvata. All'avvio (`quiet`) un errore lascia solo il benvenuto. */
+  async function openChat(id, { quiet = false } = {}) {
+    currentSession.current = id;
+    rememberSession(id);
+    setSessionId(id);
+    setMemoryOpen(false);
+    setOpening(true);
+    try {
+      const chat = await fetchChat(userId, id);
+      if (currentSession.current !== id) return;
+      setMessages([WELCOME, ...(chat?.messages ?? [])]);
+    } catch (err) {
+      if (currentSession.current !== id) return;
+      setMessages(quiet ? [WELCOME] : [WELCOME, { role: 'error', text: err.message }]);
+    } finally {
+      if (currentSession.current === id) setOpening(false);
+    }
+  }
 
   useEffect(() => {
     fetchProfile(userId)
       .then((data) => setProfile(data.profile))
       .catch(() => {});
+    refreshSessions();
+    // Dopo un ricaricamento della pagina si riprende la chat in corso.
+    openChat(currentSession.current, { quiet: true });
   }, [userId]);
 
   useEffect(() => {
@@ -48,20 +91,24 @@ export default function App() {
 
   async function send(text) {
     const message = text.trim();
-    if (!message || loading) return;
+    if (!message || loading || opening) return;
 
+    const id = sessionId;
     setInput('');
     setLoading(true);
     setMessages((prev) => [...prev, { role: 'user', text: message }]);
 
     try {
-      const data = await sendMessage(userId, sessionId, message);
+      const data = await sendMessage(userId, id, message);
+      setProfile(data.profile);
+      refreshSessions();
+      if (currentSession.current !== id) return;
       setMessages((prev) => [
         ...prev,
         { role: 'assistant', text: data.reply, recipes: data.recipes },
       ]);
-      setProfile(data.profile);
     } catch (err) {
+      if (currentSession.current !== id) return;
       setMessages((prev) => [...prev, { role: 'error', text: err.message }]);
     } finally {
       setLoading(false);
@@ -69,16 +116,20 @@ export default function App() {
   }
 
   function startNewChat() {
-    setSessionId(newSessionId());
+    const id = newSessionId();
+    currentSession.current = id;
+    setSessionId(id);
     setMessages([WELCOME]);
+    setOpening(false);
+    setMemoryOpen(false);
   }
 
   async function forget() {
-    if (!window.confirm('Vuoi cancellare tutto ciò che Verdò ricorda di te?')) return;
+    if (!window.confirm('Vuoi cancellare tutto ciò che Verdò ricorda di te, chat comprese?')) return;
     try {
       await forgetUser(userId);
       setProfile(emptyProfile);
-      setMemoryOpen(false);
+      setSessions([]);
       startNewChat();
     } catch (err) {
       setMessages((prev) => [...prev, { role: 'error', text: err.message }]);
@@ -112,12 +163,20 @@ export default function App() {
           >
             Memoria
           </button>
-          <button className="btn" onClick={startNewChat}>
+          <button className="btn" onClick={startNewChat} disabled={loading}>
             Nuova chat
           </button>
         </div>
 
-        <MemoryPanel profile={profile} onForget={forget} />
+        <div className="drawer" id="memory-panel">
+          <MemoryPanel profile={profile} onForget={forget} />
+          <ChatList
+            sessions={sessions}
+            currentId={sessionId}
+            disabled={loading}
+            onOpen={(id) => openChat(id)}
+          />
+        </div>
       </aside>
 
       <main className="chat">
@@ -135,7 +194,7 @@ export default function App() {
             </div>
           ))}
 
-          {messages.length === 1 && (
+          {messages.length === 1 && !opening && (
             <div className="suggestions">
               {SUGGESTIONS.map((text) => (
                 <button key={text} className="chip" onClick={() => send(text)}>
@@ -173,7 +232,11 @@ export default function App() {
             maxLength={2000}
             aria-label="Messaggio"
           />
-          <button className="btn primary" type="submit" disabled={loading || !input.trim()}>
+          <button
+            className="btn primary"
+            type="submit"
+            disabled={loading || opening || !input.trim()}
+          >
             Invia
           </button>
         </form>

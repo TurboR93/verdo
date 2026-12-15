@@ -1,26 +1,38 @@
 // Chiamate al backend e gestione degli identificativi salvati nel browser.
 
 const USER_KEY = 'verdo.userId';
+const SESSION_KEY = 'verdo.sessionId';
 
 const newId = () => crypto.randomUUID();
 
-/** Id stabile dell'utente: è la chiave della memoria a lungo termine. */
-export function getUserId() {
-  let id = null;
+function readStored(key) {
   try {
-    id = localStorage.getItem(USER_KEY);
-    if (!id) {
-      id = newId();
-      localStorage.setItem(USER_KEY, id);
-    }
+    return localStorage.getItem(key);
   } catch {
-    id = id || newId(); // navigazione privata: l'id vale solo per questa scheda
+    return null; // navigazione privata: gli id valgono solo per questa scheda
   }
-  return id;
 }
 
-/** Id della conversazione: uno nuovo a ogni "Nuova chat". */
-export const newSessionId = newId;
+function store(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // come sopra
+  }
+  return value;
+}
+
+/** Id stabile dell'utente: è la chiave della memoria a lungo termine. */
+export const getUserId = () => readStored(USER_KEY) || store(USER_KEY, newId());
+
+/** Id della chat in corso: resta uguale dopo un ricaricamento della pagina. */
+export const getSessionId = () => readStored(SESSION_KEY) || store(SESSION_KEY, newId());
+
+/** Rende `id` la chat in corso (riaprendo una chat precedente). */
+export const setSessionId = (id) => store(SESSION_KEY, id);
+
+/** Id per una chat nuova, che diventa quella in corso. */
+export const newSessionId = () => store(SESSION_KEY, newId());
 
 async function request(path, options) {
   let res;
@@ -30,7 +42,11 @@ async function request(path, options) {
     throw new Error('Il server non risponde. È avviato il backend?');
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Errore ${res.status}`);
+  if (!res.ok) {
+    const error = new Error(data.error || `Errore ${res.status}`);
+    error.status = res.status;
+    throw error;
+  }
   return data;
 }
 
@@ -44,3 +60,12 @@ export const sendMessage = (userId, sessionId, message) =>
 export const fetchProfile = (userId) => request(`/api/memory/${userId}`);
 
 export const forgetUser = (userId) => request(`/api/memory/${userId}`, { method: 'DELETE' });
+
+export const fetchSessions = (userId) => request(`/api/sessions/${userId}`);
+
+/** La chat salvata, o null se sul server non c'è (chat nuova o memoria azzerata). */
+export const fetchChat = (userId, sessionId) =>
+  request(`/api/sessions/${userId}/${sessionId}`).catch((err) => {
+    if (err.status === 404) return null;
+    throw err;
+  });

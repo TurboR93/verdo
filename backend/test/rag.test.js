@@ -123,26 +123,69 @@ describe('memoria a breve termine', () => {
   const S = 'session-00000001';
 
   test('la cronologia tiene gli ultimi 20 messaggi e parte dall\'utente', async () => {
-    for (let i = 1; i <= 12; i++) {
+    for (let i = 1; i <= 25; i++) {
       await mem.saveTurn(U1, S, {
         userText: `domanda ${i}`,
         assistantText: `risposta ${i}`,
-        recipes: i === 12 ? [{ id: 1, title: 'Chickpea Coconut Curry' }] : [],
+        recipes: i === 25 ? [{ id: 1, title: 'Chickpea Coconut Curry' }] : [],
       });
     }
     const history = await mem.getHistory(U1, S);
     assert.equal(history.length, 20);
     assert.equal(history[0].role, 'user');
-    assert.equal(history[0].text, 'domanda 3');
+    assert.equal(history[0].text, 'domanda 16');
   });
 
   test('le ricette mostrate restano nella sessione', async () => {
     assert.deepEqual(await mem.getRecentRecipes(U1, S), [{ id: 1, title: 'Chickpea Coconut Curry' }]);
   });
 
+  test('lo storico completo resta salvato, con orari, titolo e schede', async () => {
+    const chat = await mem.getConversation(U1, S);
+    assert.equal(chat.messages.length, 50); // oltre la finestra del modello
+    assert.equal(chat.title, 'domanda 1');
+    assert.equal(chat.messages[0].text, 'domanda 1');
+    assert.ok(chat.messages.every((m) => typeof m.at === 'number'));
+    assert.deepEqual(chat.messages.at(-1).recipeIds, [1]);
+    assert.deepEqual(chat.messages.at(-3).recipeIds, []);
+  });
+
+  test('il titolo è il primo messaggio, accorciato', () => {
+    assert.equal(mem.makeTitle('  una cena\n veloce  '), 'una cena veloce');
+    const long = mem.makeTitle('a'.repeat(100));
+    assert.equal(long.length, 60);
+    assert.ok(long.endsWith('…'));
+  });
+
+  test('elenco delle chat dalla più recente', async () => {
+    const S2 = 'session-00000002';
+    await new Promise((resolve) => setTimeout(resolve, 5)); // un orario diverso dalla chat S
+    await mem.saveTurn(U1, S2, { userText: 'un dolce', assistantText: 'ecco' });
+    const list = await mem.listSessions(U1);
+    assert.deepEqual(list.map((s) => s.id), [S2, S]);
+    assert.deepEqual(list.map((s) => s.messageCount), [2, 50]);
+    assert.equal(list[0].title, 'un dolce');
+    assert.deepEqual(await mem.listSessions('nessun-utente-01'), []);
+  });
+
+  test('leggere una chat che non esiste non la crea', async () => {
+    const ghost = 'session-fantasma1';
+    assert.equal(await mem.getConversation(U1, ghost), null);
+    assert.deepEqual(await mem.getHistory(U1, ghost), []);
+    assert.deepEqual(await mem.getRecentRecipes(U1, ghost), []);
+    assert.ok(!(await mem.listSessions(U1)).some((s) => s.id === ghost));
+  });
+
   test('isValidId rifiuta id malevoli', () => {
     assert.equal(mem.isValidId('__proto__'), false);
     assert.equal(mem.isValidId('../../etc'), false);
     assert.equal(mem.isValidId('abcd-1234-efgh'), true);
+  });
+
+  test('id con il nome di un metodo ("toString") sono utenti come gli altri', async () => {
+    assert.deepEqual((await mem.getProfile('toString')).intolerances, []);
+    assert.deepEqual((await mem.updateProfile('toString', { intolerances: ['soy'] })).intolerances, ['soy']);
+    assert.deepEqual(await mem.listSessions('constructor'), []);
+    assert.equal(await mem.getConversation(U1, 'hasOwnProperty'), null);
   });
 });

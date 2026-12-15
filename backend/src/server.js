@@ -5,8 +5,8 @@ import express from 'express';
 import cors from 'cors';
 import { config } from './config.js';
 import { Anthropic } from './llm/client.js';
-import { runChatTurn } from './llm/agent.js';
-import { getProfile, resetUser, isValidId } from './memory/store.js';
+import { loadChat, runChatTurn } from './llm/agent.js';
+import { getProfile, isValidId, listSessions, resetUser } from './memory/store.js';
 import { ingestRecipes } from './rag/ingest.js';
 import { count } from './rag/vectorStore.js';
 import { warmUp } from './rag/embeddings.js';
@@ -67,6 +67,24 @@ app.post('/api/chat', async (req, res) => {
     console.error('[chat]', err);
     sendError(res, err);
   }
+});
+
+// ---------- Conversazioni salvate ----------
+// Elenco delle chat dell'utente, dalla più recente.
+app.get('/api/sessions/:userId', async (req, res) => {
+  if (!isValidId(req.params.userId)) return res.status(400).json({ error: 'userId non valido.' });
+  res.json({ sessions: await listSessions(req.params.userId) });
+});
+
+// Una chat completa, con le schede mostrate a ogni risposta: serve a riaprirla.
+app.get('/api/sessions/:userId/:sessionId', async (req, res) => {
+  const { userId, sessionId } = req.params;
+  if (!isValidId(userId) || !isValidId(sessionId)) {
+    return res.status(400).json({ error: 'userId o sessionId non validi.' });
+  }
+  const chat = await loadChat(userId, sessionId);
+  if (!chat) return res.status(404).json({ error: 'Chat non trovata.' });
+  res.json(chat);
 });
 
 // ---------- RAG: integrazione con Spoonacular ----------

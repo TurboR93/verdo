@@ -76,7 +76,7 @@ await new Promise((resolve) => fakeApi.listen(0, '127.0.0.1', resolve));
 
 // Il backend parla con il finto server; il client Claude legge l'indirizzo alla creazione.
 isolateEnv({ ANTHROPIC_BASE_URL: `http://127.0.0.1:${fakeApi.address().port}` });
-const { runChatTurn, extractCardIds } = await import('../src/llm/agent.js');
+const { runChatTurn, extractCardIds, loadChat } = await import('../src/llm/agent.js');
 const { config } = await import('../src/config.js');
 
 const USER = 'cards-user-0001';
@@ -122,6 +122,17 @@ describe('schede in una chat completa (finto server Claude)', () => {
   test('S4: la chat ricorda solo le ricette mostrate e ne descrive una', async () => {
     const result = await chat('cards-session-0001', 'S4 dimmi come si prepara');
     assert.deepEqual(cardIds(result), [shownInS1[0]]);
+  });
+
+  test('la chat riaperta ha gli stessi messaggi e le stesse schede', async () => {
+    const saved = await loadChat(USER, 'cards-session-0001');
+    assert.equal(saved.title, 'S1 qualcosa con i ceci');
+    assert.deepEqual(saved.messages.map((m) => m.role), ['user', 'assistant', 'user', 'assistant']);
+    assert.deepEqual(saved.messages[1].recipes.map((r) => r.id), shownInS1);
+    assert.deepEqual(saved.messages[3].recipes.map((r) => r.id), [shownInS1[0]]);
+    assert.deepEqual(saved.messages[0].recipes, []);
+    assert.doesNotMatch(saved.messages[1].text, /schede/i);
+    assert.ok(saved.messages[1].recipes.every((r) => r.title && r.image && r.sourceUrl));
   });
 
   test('S2: senza la riga si ripiega su tutte le ricette trovate', async () => {

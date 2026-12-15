@@ -14,6 +14,7 @@ import { SYSTEM_PROMPT } from './systemPrompt.js';
 import { TOOLS, executeTool, toCard } from '../rag/tools.js';
 import { getRecipe } from '../rag/vectorStore.js';
 import {
+  getConversation,
   getHistory,
   getProfile,
   getRecentRecipes,
@@ -112,6 +113,7 @@ async function callModel(messages) {
  * Gestisce un messaggio dell'utente e ritorna { reply, recipes, profile }.
  */
 export async function runChatTurn({ userId, sessionId, userText }) {
+  const askedAt = Date.now();
   const [history, profile, recentRecipes] = await Promise.all([
     getHistory(userId, sessionId),
     getProfile(userId),
@@ -179,11 +181,28 @@ export async function runChatTurn({ userId, sessionId, userText }) {
     reply = 'Mi sono un po\' perso tra i fornelli: puoi riformulare la richiesta?';
   }
 
-  await saveTurn(userId, sessionId, { userText, assistantText: reply, recipes });
+  await saveTurn(userId, sessionId, { userText, assistantText: reply, recipes, askedAt });
 
   return {
     reply,
     recipes,
     profile: await getProfile(userId),
   };
+}
+
+/**
+ * Una chat salvata, pronta per l'interfaccia: i messaggi con le schede ricostruite
+ * dal database delle ricette. Null se la chat non esiste.
+ */
+export async function loadChat(userId, sessionId) {
+  const chat = await getConversation(userId, sessionId);
+  if (!chat) return null;
+
+  const messages = await Promise.all(
+    chat.messages.map(async ({ recipeIds, ...message }) => {
+      const recipes = (await Promise.all(recipeIds.map((id) => getRecipe(id)))).filter(Boolean);
+      return { ...message, recipes: recipes.map(toCard) };
+    }),
+  );
+  return { ...chat, messages };
 }

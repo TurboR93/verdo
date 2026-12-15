@@ -4,10 +4,37 @@
 import { spawn } from 'node:child_process';
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { freePort, isolateEnv } from './helpers.js';
 
-isolateEnv();
+const dir = isolateEnv();
+
+// Una chat salvata con il formato precedente (senza titolo, orari né schede), più una
+// risposta che cita una ricetta non più presente nel database.
+const OLD_USER = 'api-old-user-0001';
+const OLD_SESSION = 'api-old-session-0001';
+fs.writeFileSync(
+  path.join(dir, 'memory.json'),
+  JSON.stringify({
+    users: {
+      [OLD_USER]: {
+        profile: { diet: null, intolerances: [], dislikedIngredients: [], likedIngredients: [], favoriteCuisines: [], notes: [] },
+        sessions: {
+          [OLD_SESSION]: {
+            messages: [
+              { role: 'user', text: 'Una cena veloce con i ceci' },
+              { role: 'assistant', text: 'Ecco due idee.', recipeIds: [424242] },
+            ],
+            recentRecipes: [],
+            updatedAt: 1765800000000,
+          },
+        },
+      },
+    },
+  }),
+);
 const port = await freePort();
 const BASE = `http://127.0.0.1:${port}`;
 let server;
@@ -76,6 +103,10 @@ describe('API', () => {
     const { status, data } = await api('POST', '/api/chat', { userId: USER, sessionId: SESSION, message: 'ciao' });
     assert.equal(status, 502);
     assert.match(data.error, /servizio AI/);
+
+    // Il messaggio non ha avuto risposta: nessuna chat salvata, nemmeno vuota.
+    const saved = await api('GET', `/api/sessions/${USER}`);
+    assert.deepEqual(saved.data.sessions, []);
   });
 
   test('ingest senza chiave Spoonacular: errore 502 con spiegazione', async () => {
@@ -95,6 +126,44 @@ describe('API', () => {
     res = await api('DELETE', `/api/memory/${USER}`);
     assert.equal(res.status, 200);
     assert.equal(res.data.ok, true);
+  });
+
+  test('chat salvate: elenco e lettura, anche nel formato precedente', async () => {
+    let res = await api('GET', `/api/sessions/${OLD_USER}`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.data.sessions, [
+      {
+        id: OLD_SESSION,
+        title: 'Una cena veloce con i ceci',
+        createdAt: 1765800000000,
+        updatedAt: 1765800000000,
+        messageCount: 2,
+      },
+    ]);
+
+    res = await api('GET', `/api/sessions/${OLD_USER}/${OLD_SESSION}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.data.title, 'Una cena veloce con i ceci');
+    assert.deepEqual(res.data.messages, [
+      { role: 'user', text: 'Una cena veloce con i ceci', at: null, recipes: [] },
+      { role: 'assistant', text: 'Ecco due idee.', at: null, recipes: [] },
+    ]);
+  });
+
+  test('chat salvate: id non validi e chat inesistenti', async () => {
+    assert.equal((await api('GET', '/api/sessions/__proto__')).status, 400);
+    assert.equal((await api('GET', `/api/sessions/${OLD_USER}/../../etc`)).status, 404);
+    assert.equal((await api('GET', `/api/sessions/${OLD_USER}/x`)).status, 400);
+
+    const missing = await api('GET', `/api/sessions/${OLD_USER}/api-nessuna-chat-01`);
+    assert.equal(missing.status, 404);
+    assert.match(missing.data.error, /non trovata/);
+  });
+
+  test('cancellare la memoria cancella anche le chat', async () => {
+    assert.equal((await api('DELETE', `/api/memory/${OLD_USER}`)).status, 200);
+    assert.deepEqual((await api('GET', `/api/sessions/${OLD_USER}`)).data.sessions, []);
+    assert.equal((await api('GET', `/api/sessions/${OLD_USER}/${OLD_SESSION}`)).status, 404);
   });
 
   test('un endpoint API inesistente dà 404', async () => {
