@@ -38,7 +38,7 @@ download a volte si interrompe: il server riprova da solo. Per scaricarlo in ant
 | System prompt | `backend/src/llm/systemPrompt.js` | Ruolo, struttura dei dati, quando cercare, istruzioni di comportamento |
 | RAG | `backend/src/rag/` | Ingest da Spoonacular, embedding, database vettoriale, tool dell'LLM |
 | Sistema di memoria | `backend/src/memory/store.js` | Conversazioni persistenti + profilo utente a lungo termine |
-| Test | `backend/test/` | 70 controlli automatici, senza chiavi (vedi sotto) |
+| Test | `backend/test/` | 77 controlli automatici, senza chiavi (vedi sotto) |
 | Deploy | `render.yaml` | Un solo servizio gratuito su Render |
 | Presentazione | `docs/` | PDF con le motivazioni delle scelte |
 
@@ -100,7 +100,8 @@ riga manca, il server mostra tutte le ricette trovate nel turno e lo segnala nel
 
 Alcuni vincoli sono imposti dal codice e non lasciati al solo prompt: nel database entrano solo
 ricette vegane, e le intolleranze e gli ingredienti sgraditi salvati nel profilo vengono esclusi da
-ogni ricerca.
+ogni ricerca, anche quando la ricetta usa un altro nome per lo stesso ingrediente (escludere
+"coriander" esclude anche "cilantro", "eggplant" anche "aubergine").
 
 Due correzioni ai dati di Spoonacular, applicate durante l'ingest:
 
@@ -138,7 +139,7 @@ salvato nel `localStorage` del browser.
 npm test
 ```
 
-Sono 70 controlli e girano in un paio di secondi. Non servono chiavi e non si spende niente: i test
+Sono 77 controlli e girano in un paio di secondi. Non servono chiavi e non si spende niente: i test
 usano file temporanei e ricette di prova, e non leggono le chiavi di `backend/.env`. Al posto
 dell'API di Claude risponde un finto server locale con risposte preparate. I file sono in
 `backend/test/`:
@@ -146,7 +147,7 @@ dell'API di Claude risponde un finto server locale con risposte preparate. I fil
 | File | Cosa controlla |
 |---|---|
 | `rag.test.js` | Ricerca semantica, filtri (tempo, ingredienti esclusi, allergie del profilo), errori dei tool, memoria breve e lunga |
-| `filters.test.js` | Parole da evitare ("egg" esclude le uova ma non le melanzane), scarto delle ricette non vegane, tempi segnaposto di Spoonacular |
+| `filters.test.js` | Parole da evitare ("egg" esclude le uova ma non le melanzane) e sinonimi ("coriander" trova "cilantro"), scarto delle ricette non vegane, tempi segnaposto di Spoonacular |
 | `cards.test.js` | Schede ricetta: in una chat completa compaiono solo le ricette proposte dal modello |
 | `api.test.js` | Il server vero su una porta libera: validazioni, messaggi d'errore, memoria |
 

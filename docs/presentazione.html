@@ -240,6 +240,7 @@
     <tr><td>Sotto la risposta, schede di ricette che il modello aveva scartato</td><td>L'interfaccia mostrava tutto ciò che la ricerca trovava</td><td>Il modello indica le ricette proposte; si mostrano solo quelle</td></tr>
     <tr><td>«Non ho trovato un'insalata con i ceci», ma i ceci non erano richiesti</td><td>I gusti salvati trattati come requisiti</td><td>Nel prompt: le intolleranze vincolano, i gusti orientano</td></tr>
     <tr><td>L'allergia alle uova escludeva le melanzane («eggplant»)</td><td>Confronto per sottostringa</td><td>Confronto per parola intera, plurali compresi</td></tr>
+    <tr><td>Niente coriandolo, ma proposta una ricetta con «fresh cilantro»</td><td>Stesso ingrediente, nome americano diverso</td><td>Il filtro esclude anche i sinonimi (coriander e cilantro, eggplant e aubergine…)</td></tr>
   </table>
   <div class="why"><p><b>Metodo:</b> ogni problema è emerso da una prova con dati e risposte reali, e ogni correzione ha avuto la sua prova dedicata.</p></div>
   <span class="num">9</span>
@@ -249,7 +250,7 @@
   <p class="kicker">Verifica</p>
   <h1>Come ho controllato che funzioni</h1>
   <div class="grid g2">
-    <div class="card"><h2>Test automatici: <code>npm test</code></h2><p>70 controlli con ricette di prova su ricerca, filtri, memoria, schede e API. Girano in due secondi, senza chiavi né costi. Ho rotto il codice apposta in sei punti: i test se ne sono accorti ogni volta.</p></div>
+    <div class="card"><h2>Test automatici: <code>npm test</code></h2><p>77 controlli con ricette di prova su ricerca, filtri, memoria, schede e API. Girano in due secondi, senza chiavi né costi. Ho rotto il codice apposta in sei punti: i test se ne sono accorti ogni volta.</p></div>
     <div class="card"><h2>Conversazioni reali</h2><p>Chat complete con Claude e la RAG vera: richiesta vaga, richiesta completa, «dimmi di più sulla seconda», una bistecca, una nuova chat che ricorda il profilo.</p></div>
     <div class="card"><h2>Il ciclo dell'agente senza costi</h2><p>Nei test un finto server della Messages API, collegato con <code>ANTHROPIC_BASE_URL</code>, dà risposte preparate: le schede si provano in una chat completa, casi limite compresi, senza consumare crediti.</p></div>
     <div class="card"><h2>Il deploy, prima di farlo</h2><p>La build di <code>render.yaml</code> eseguita su una copia pulita del repository. Il download del modello di embedding riprova da solo: alla prova il primo tentativo è caduto, il secondo è riuscito.</p></div>
