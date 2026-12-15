@@ -150,10 +150,27 @@ function wordPattern(word) {
   return `${escaped}(?:e?s)?`;
 }
 
-/** Espressione che riconosce una qualunque delle parole, come parola intera. */
+// Stesso ingrediente, nomi diversi (inglese americano e britannico): le ricette di
+// Spoonacular usano entrambi, quindi escludere "coriander" deve escludere anche "cilantro".
+const SYNONYM_GROUPS = [
+  ['coriander', 'cilantro'],
+  ['eggplant', 'aubergine'],
+  ['zucchini', 'courgette'],
+  ['chickpea', 'garbanzo'],
+  ['scallion', 'spring onion', 'green onion'],
+  ['arugula', 'rocket'],
+  ['bell pepper', 'capsicum'],
+];
+const SYNONYMS = new Map(SYNONYM_GROUPS.flatMap((group) => group.map((word) => [word, group])));
+
+const withSynonyms = (words) => [
+  ...new Set(words.flatMap((word) => SYNONYMS.get(word.toLowerCase()) ?? [word])),
+];
+
+/** Espressione che riconosce una qualunque delle parole (o un sinonimo), come parola intera. */
 export function bannedWordsRegExp(words) {
   if (!words.length) return null;
-  return new RegExp(`\\b(?:${words.map(wordPattern).join('|')})\\b`, 'i');
+  return new RegExp(`\\b(?:${withSynonyms(words).map(wordPattern).join('|')})\\b`, 'i');
 }
 
 /** Costruisce il filtro sui metadati: tempo, intolleranze, ingredienti esclusi. */

@@ -31,6 +31,14 @@ describe('parole da evitare (allergie e ingredienti esclusi)', () => {
     ['tofu', 'tofurkey', false],
     ['mushroom', '300 g mushrooms', true],
     ['a.b', 'axb', false], // i caratteri speciali valgono alla lettera
+    // Sinonimi: stesso ingrediente con il nome americano o britannico
+    ['coriander', 'Fresh cilantro, optional', true],
+    ['cilantro', '1 tsp ground coriander', true],
+    ['Coriander', 'chopped cilantro', true],
+    ['eggplant', '2 aubergines', true],
+    ['chickpea', '1 can garbanzo beans', true],
+    ['scallion', '3 green onions, sliced', true],
+    ['coriander', '1 tsp cumin', false],
   ];
   for (const [word, text, expected] of cases) {
     test(`"${word}" ${expected ? 'trova' : 'non trova'} "${text}"`, () => {
