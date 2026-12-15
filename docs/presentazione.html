@@ -24,6 +24,7 @@
   li + li { margin-top: 10px; }
   .muted { color: var(--muted); }
   .small, .small li, .small p { font-size: 17px; }
+  .slide a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .num { position: absolute; right: 72px; bottom: 30px; font-size: 14px; color: var(--muted); }
   .grid { display: grid; gap: 20px; }
   .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); }
@@ -72,14 +73,14 @@
 
 <section class="slide cover">
   <p class="kicker">Progetto AGENTIAI_SVILUPPO</p>
-  <h1>Verdò 🌿</h1>
+  <h1>Verdò</h1>
   <p>Un assistente AI che capisce i tuoi gusti e trova la ricetta plant-based giusta.</p>
-  <p class="foot">LLM + RAG su Spoonacular · React · Node.js · Le scelte di progetto e le loro ragioni</p>
+  <p class="foot">LLM + RAG su Spoonacular · React · Node.js<br>Codice sorgente: <a href="https://github.com/TurboR93/verdo">github.com/TurboR93/verdo</a></p>
 </section>
 
 <section class="slide">
   <p class="kicker">Il problema</p>
-  <h1>Chi cerca una ricetta non sa ancora cosa vuole</h1>
+  <h1>Chi cerca una ricetta spesso non sa ancora cosa vuole</h1>
   <div class="grid g2" style="align-items:start">
     <div>
       <ul>
@@ -87,7 +88,7 @@
         <li>I dettagli arrivano un po' alla volta: tempo, ingredienti, allergie.</li>
         <li>Un motore di ricerca classico vuole subito le parole chiave giuste.</li>
       </ul>
-      <div class="why"><p><b>Obiettivo:</b> una chat che fa le domande giuste, cerca solo quando ha capito e propone ricette vere, mai inventate.</p></div>
+      <div class="why"><p><b>Obiettivo:</b> una chat che chiede quello che manca, cerca quando la richiesta è chiara e propone solo ricette del database.</p></div>
     </div>
     <div class="card">
       <h2>Cosa è stato realizzato</h2>
@@ -107,7 +108,7 @@
 
 <section class="slide">
   <p class="kicker">Architettura</p>
-  <h1>Tre blocchi, un solo servizio</h1>
+  <h1>Quattro blocchi, un solo servizio</h1>
   <div class="flow">
     <div class="step"><b>Front end</b><span>React + Vite. Chat, schede delle ricette proposte, pannello «Cosa ricordo di te», anche da telefono.</span></div>
     <div class="arrow">→</div>
@@ -119,7 +120,7 @@
   </div>
   <div class="grid g3" style="margin-top:26px">
     <div class="card"><h2>Separazione netta</h2><p>Ogni deliverable ha la sua cartella: <code>llm/</code>, <code>rag/</code>, <code>memory/</code>. Si legge e si modifica un pezzo senza toccare gli altri.</p></div>
-    <div class="card"><h2>Chiavi al sicuro</h2><p>Le chiavi API stanno solo sul server. Il browser parla esclusivamente con il nostro back end.</p></div>
+    <div class="card"><h2>Chiavi al sicuro</h2><p>Le chiavi API stanno solo sul server. Il browser parla solo con il back end.</p></div>
     <div class="card"><h2>Un solo indirizzo</h2><p>In produzione Express distribuisce anche la UI compilata: niente CORS, un solo servizio da pubblicare.</p></div>
   </div>
   <span class="num">3</span>
@@ -131,7 +132,7 @@
   <table>
     <tr><th>Livello</th><th>Scelta</th><th>Motivazione</th></tr>
     <tr><td>Front end</td><td>React + Vite</td><td>Una chat è stato che cambia nel tempo: i componenti React la descrivono in modo naturale. Vite dà avvio e build immediati.</td></tr>
-    <tr><td>Back end</td><td>Node.js + Express</td><td>Stesso linguaggio del front end, ottimo per chiamate di rete in attesa (LLM, Spoonacular), SDK ufficiali disponibili.</td></tr>
+    <tr><td>Back end</td><td>Node.js + Express</td><td>Stesso linguaggio del front end; regge bene molte chiamate di rete in contemporanea (LLM, Spoonacular); c'è l'SDK ufficiale di Claude.</td></tr>
     <tr><td>LLM</td><td>Claude (function calling)</td><td>Affidabile nel decidere quando usare un tool e nel rispettare istruzioni lunghe. Il modello si cambia con una variabile d'ambiente.</td></tr>
     <tr><td>Embedding</td><td>all-MiniLM-L6-v2, in locale</td><td>Gira dentro Node: nessuna chiave in più, nessun costo per ricerca, 384 dimensioni, leggero abbastanza per un piano gratuito.</td></tr>
     <tr><td>Database</td><td>File JSON</td><td>Con poche centinaia di ricette il confronto con tutti i vettori richiede millisecondi. Il modulo è isolato: si sostituisce con pgvector senza toccare il resto.</td></tr>
@@ -168,17 +169,17 @@
     <div class="chat">
       <p class="caption">Una conversazione reale con il chatbot, abbreviata</p>
       <div class="msg u">Cosa cucino stasera?</div>
-      <div class="msg a">Ti aiuto volentieri! Che voglia hai: qualcosa di caldo come una zuppa o un curry, una pasta, o un piatto fresco? E quanto tempo hai?</div>
+      <div class="msg a">Due domande veloci per trovare l'idea giusta: quanto tempo hai per cucinare stasera? Ti va qualcosa di leggero, di sostanzioso, una zuppa, un piatto unico, pasta o altro?</div>
       <div class="msg u">Qualcosa di caldo e speziato con i ceci, mi piace la cucina indiana. Sono allergico alle arachidi.</div>
-      <div class="msg t">update_user_profile({ intolerances: ["peanut"], favorite_cuisines: ["indian"], liked_ingredients: ["chickpea"] })<br>search_recipes({ query: "warm spicy Indian chickpea curry…", exclude_ingredients: ["peanut"] })</div>
-      <div class="msg a">Mi sono segnato che sei allergico alle arachidi. Ecco due idee: un chana masala vegano pronto in 30 minuti e un curry di ceci e zucca…</div>
+      <div class="msg t">update_user_profile({ intolerances: ["peanut"], favorite_cuisines: ["indian"], liked_ingredients: ["chickpea"] })<br>search_recipes({ query: "warm spicy Indian chickpea curry for a comforting dinner", exclude_ingredients: ["peanut"] })</div>
+      <div class="msg a">Ti propongo due piatti caldi e speziati, entrambi senza arachidi: chana masala vegana… pronta in circa 30 minuti. Curry di ceci e zucca… il tempo di preparazione non è indicato nella fonte.</div>
     </div>
     <div>
       <ul class="small">
         <li><b>Nessuna ricerca inutile:</b> al primo messaggio la richiesta è incompleta, quindi il modello chiede e non cerca.</li>
         <li><b>Ricerca allineata alla domanda finale:</b> la query raccoglie tutto ciò che è emerso nella conversazione.</li>
         <li><b>Ricerca per significato:</b> la query diventa un vettore e si confronta con quelli delle ricette (somiglianza del coseno).</li>
-        <li><b>Vincoli nel codice, non solo nel prompt:</b> allergie e ingredienti sgraditi del profilo sono esclusi da ogni ricerca, confrontando parole intere («egg» non esclude «eggplant»).</li>
+        <li><b>Vincoli nel codice, non solo nel prompt:</b> allergie e ingredienti sgraditi del profilo sono esclusi da ogni ricerca, confrontando parole intere e sinonimi («egg» non esclude «eggplant», «coriander» esclude anche «cilantro»).</li>
         <li><b>Schede coerenti con il testo:</b> il modello indica quali ricette propone e l'interfaccia mostra solo quelle, non tutte quelle trovate.</li>
       </ul>
     </div>
@@ -188,16 +189,16 @@
 
 <section class="slide">
   <p class="kicker">System prompt</p>
-  <h1>Sette sezioni, ognuna con uno scopo</h1>
+  <h1>Sette sezioni in un file dedicato</h1>
   <div class="grid g4">
-    <div class="card"><span class="tag">Ruolo</span><p>«Assistente per la ricerca di ricette plant-based»: restituire dal database le ricette pertinenti.</p></div>
-    <div class="card"><span class="tag">Dati conosciuti</span><p>I campi di ogni ricetta: titolo, frase, ingredienti, procedimento, tag, tempo. Il tempo può mancare.</p></div>
+    <div class="card"><span class="tag">Ruolo</span><p>«Assistente intelligente per la ricerca di ricette plant-based»: restituisce dal database le ricette pertinenti.</p></div>
+    <div class="card"><span class="tag">Dati conosciuti</span><p>Tutti i campi: <code>id</code>, <code>title</code>, <code>summary</code>, <code>ingredients</code>, <code>instructions</code>, <code>tags</code>, <code>sourceUrl</code>, più frase, tempo e porzioni.</p></div>
     <div class="card"><span class="tag">Quando cercare</span><p>Richiesta vaga: una o due domande. Richiesta chiara: ricerca subito. Saluti: nessuna ricerca.</p></div>
     <div class="card"><span class="tag">Memoria</span><p>Salvare solo fatti stabili. Le intolleranze vincolano sempre, i gusti orientano senza essere requisiti.</p></div>
-    <div class="card"><span class="tag">Come rispondere</span><p>Non inventare ricette né tempi. Solo i dati pertinenti, risposte concise, nessun termine tecnico.</p></div>
+    <div class="card"><span class="tag">Come rispondere</span><p>Solo le informazioni necessarie e pertinenti, nessuna ricetta inventata, risposte concise e chiare in linguaggio naturale.</p></div>
     <div class="card"><span class="tag new">Schede ricetta</span><p>Chiudere la risposta con la riga <code>&lt;schede&gt;</code> e gli id delle ricette proposte: il server la toglie e mostra solo quelle.</p></div>
     <div class="card"><span class="tag">Limiti</span><p>Allergie come questione di sicurezza, nessun consiglio medico, alternativa vegetale se si chiede la carne.</p></div>
-    <div class="why" style="margin-top:0; align-self:center"><p style="font-size:17px"><b>Perché così:</b> ogni regola è accompagnata dal suo motivo. Un modello che capisce il perché si comporta bene anche nei casi che il prompt non ha previsto.</p></div>
+    <div class="why" style="margin-top:0; align-self:center"><p style="font-size:17px"><b>Perché così:</b> le regole principali dicono anche il motivo (la chat è stretta, il filtro allergie non è infallibile), così il modello si regola anche nei casi non previsti.</p></div>
   </div>
   <span class="num">7</span>
 </section>
@@ -225,7 +226,7 @@
   </div>
   <div class="grid g2" style="margin-top:20px">
     <div class="why" style="margin-top:0"><p><b>Trasparenza:</b> l'utente vede sempre cosa è stato memorizzato e può cancellarlo con un clic, anche da telefono.</p></div>
-    <div class="why" style="margin-top:0"><p><b>Finestra scorrevole:</b> costo e tempi di risposta restano stabili anche nelle chat lunghe; ciò che conta davvero è già nel profilo.</p></div>
+    <div class="why" style="margin-top:0"><p><b>Finestra scorrevole:</b> costo e tempi di risposta restano stabili anche nelle chat lunghe; le preferenze stabili restano nel profilo.</p></div>
   </div>
   <span class="num">8</span>
 </section>
@@ -242,7 +243,7 @@
     <tr><td>L'allergia alle uova escludeva le melanzane («eggplant»)</td><td>Confronto per sottostringa</td><td>Confronto per parola intera, plurali compresi</td></tr>
     <tr><td>Niente coriandolo, ma proposta una ricetta con «fresh cilantro»</td><td>Stesso ingrediente, nome americano diverso</td><td>Il filtro esclude anche i sinonimi (coriander e cilantro, eggplant e aubergine…)</td></tr>
   </table>
-  <div class="why"><p><b>Metodo:</b> ogni problema è emerso da una prova con dati e risposte reali, e ogni correzione ha avuto la sua prova dedicata.</p></div>
+  <div class="why"><p><b>Metodo:</b> ogni problema è emerso provando il chatbot con dati e risposte reali. Ogni correzione al codice ha il suo test automatico.</p></div>
   <span class="num">9</span>
 </section>
 
@@ -250,7 +251,7 @@
   <p class="kicker">Verifica</p>
   <h1>Come ho controllato che funzioni</h1>
   <div class="grid g2">
-    <div class="card"><h2>Test automatici: <code>npm test</code></h2><p>77 controlli con ricette di prova su ricerca, filtri, memoria, schede e API. Girano in due secondi, senza chiavi né costi. Ho rotto il codice apposta in sei punti: i test se ne sono accorti ogni volta.</p></div>
+    <div class="card"><h2>Test automatici: <code>npm test</code></h2><p>77 controlli con ricette di prova su ricerca, filtri, memoria, schede e API. Girano in due secondi, senza chiavi né costi. Ho rotto il codice apposta in otto punti: i test se ne sono accorti ogni volta.</p></div>
     <div class="card"><h2>Conversazioni reali</h2><p>Chat complete con Claude e la RAG vera: richiesta vaga, richiesta completa, «dimmi di più sulla seconda», una bistecca, una nuova chat che ricorda il profilo.</p></div>
     <div class="card"><h2>Il ciclo dell'agente senza costi</h2><p>Nei test un finto server della Messages API, collegato con <code>ANTHROPIC_BASE_URL</code>, dà risposte preparate: le schede si provano in una chat completa, casi limite compresi, senza consumare crediti.</p></div>
     <div class="card"><h2>Il deploy, prima di farlo</h2><p>La build di <code>render.yaml</code> eseguita su una copia pulita del repository. Il download del modello di embedding riprova da solo: alla prova il primo tentativo è caduto, il secondo è riuscito.</p></div>
@@ -273,7 +274,7 @@
     </div>
     <div class="card">
       <h2>Perché Render e non Netlify o Firebase</h2>
-      <p>Il back end è un processo Node sempre attivo, che tiene in memoria il modello di embedding e il database vettoriale. Netlify e Firebase offrono funzioni che si accendono a ogni richiesta: dovrebbero ricaricare tutto ogni volta.</p>
+      <p>Il back end è un processo Node sempre attivo, che tiene in memoria il modello di embedding e il database vettoriale. Su Netlify o Firebase diventerebbe una funzione serverless, che a ogni avvio a freddo dovrebbe ricaricare modello e ricette.</p>
       <p style="margin-top:12px"><b>Compromessi del piano gratuito:</b> il servizio si addormenta dopo 15 minuti di inattività e il disco non è permanente.</p>
     </div>
   </div>
@@ -285,7 +286,7 @@
   <h1>Limiti attuali e prossimi passi</h1>
   <div class="grid g2">
     <div class="card">
-      <h2>Limiti consapevoli</h2>
+      <h2>Limiti</h2>
       <ul>
         <li>Database su file: adatto a centinaia di ricette, non a milioni.</li>
         <li>Ricerca in inglese: l'LLM traduce la richiesta prima di cercare.</li>
@@ -306,7 +307,7 @@
       </ul>
     </div>
   </div>
-  <div class="why"><p><b>In sintesi:</b> la conversazione guida la ricerca, la RAG garantisce ricette reali, la memoria rende ogni chat più personale della precedente.</p></div>
+  <div class="why"><p><b>Codice, istruzioni di avvio e test:</b> <a href="https://github.com/TurboR93/verdo">github.com/TurboR93/verdo</a></p></div>
   <span class="num">12</span>
 </section>
 
