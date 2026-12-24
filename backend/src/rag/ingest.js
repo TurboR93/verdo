@@ -8,7 +8,7 @@
 import { config } from '../config.js';
 import { getClient } from '../llm/client.js';
 import { fetchRecipes } from './spoonacular.js';
-import { embed } from './embeddings.js';
+import { embed } from '#embedder';
 import { hasRecipe, remove, upsert } from './vectorStore.js';
 
 const PHRASE_BATCH = 10;
@@ -72,7 +72,7 @@ async function generatePhrases(recipes) {
 }
 
 /** Testo che viene trasformato in vettore: la frase conta di più, il resto dà contesto. */
-const embeddingText = (doc) =>
+export const embeddingText = (doc) =>
   [
     doc.phrase,
     doc.title,

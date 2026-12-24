@@ -1,0 +1,30 @@
+# Verdò online su Cloudflare Pages: https://verdo.pages.dev  (npm run deploy)
+# Il front end compilato è servito come sito statico; /api passa da functions/api/.
+name = "verdo"
+pages_build_output_dir = "frontend/dist"
+compatibility_date = "2026-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+NODE_ENV = "production"
+# Il link è pubblico: Haiku costa molto meno di Opus. Haiku 5.5 non ha un modello di
+# riserva lato server, quindi il fallback resta spento.
+ANTHROPIC_MODEL = "claude-haiku-5-5"
+ANTHROPIC_FALLBACKS = "off"
+EMBEDDING_MODEL = "@cf/baai/bge-small-en-v1.5"
+# Con questo modello i punteggi sono più alti che in locale: le richieste fuori tema si
+# fermano sotto 0.52, quelle pertinenti stanno sopra 0.60.
+RAG_MIN_SCORE = "0.55"
+# Tetto di messaggi al giorno (backend/src/cloudflare/dailyLimit.js).
+MAX_MESSAGES_PER_VISITOR = "15"
+MAX_MESSAGES_PER_DAY = "300"
+
+# ANTHROPIC_API_KEY è un segreto: npx wrangler pages secret put ANTHROPIC_API_KEY
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "verdo-db"
+database_id = "1df0ad64-ca4a-4696-8b0c-1e9077857c26"

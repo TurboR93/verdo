@@ -5,27 +5,19 @@
 //   { id, title, sourceUrl, image, summary, phrase, ingredients[], instructions[],
 //     tags[], readyInMinutes, servings, glutenFree, dairyFree, embedding[] }
 //
-// I documenti stanno in un file JSON (backend/data/recipes.json) caricato in memoria.
+// I documenti stanno in un file JSON (backend/data/recipes.json) caricato in memoria:
+// da disco in locale, dentro il pacchetto del Worker online (vedi #recipes-storage).
 // Con qualche centinaio di ricette il confronto con tutti i vettori richiede pochi
 // millisecondi; oltre le decine di migliaia servirebbe un vero vector DB (pgvector, Pinecone…).
 
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readRecipes, writeRecipes } from '#recipes-storage';
 import { config } from '../config.js';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const RAG_FILE = process.env.RAG_FILE || path.resolve(here, '../../data/recipes.json');
 
 let store = null; // { model, recipes: [] }
 
 async function load() {
   if (store) return store;
-  try {
-    store = JSON.parse(await fs.readFile(RAG_FILE, 'utf8'));
-  } catch {
-    store = { model: config.embeddingModel, recipes: [] };
-  }
+  store = (await readRecipes()) ?? { model: config.embeddingModel, recipes: [] };
   store.recipes ??= [];
   if (store.recipes.length && store.model !== config.embeddingModel) {
     console.warn(
@@ -36,12 +28,7 @@ async function load() {
   return store;
 }
 
-async function persist() {
-  await fs.mkdir(path.dirname(RAG_FILE), { recursive: true });
-  const tmp = RAG_FILE + '.tmp';
-  await fs.writeFile(tmp, JSON.stringify(store), 'utf8');
-  await fs.rename(tmp, RAG_FILE);
-}
+const persist = () => writeRecipes(store);
 
 export async function count() {
   return (await load()).recipes.length;

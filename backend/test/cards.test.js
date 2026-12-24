@@ -57,6 +57,17 @@ function respond(body) {
     }
     case 'S5': // un id inventato e uno vero ma mai visto in questa chat
       return say(`Prova questa.\n<schede>999999, ${INTRUDER_ID}</schede>`);
+    case 'S6': // nello stesso momento cerca e salva un'allergia, con la ricerca per prima
+      if (!found) {
+        return message(
+          [
+            { type: 'tool_use', id: 'toolu_s6_search', name: 'search_recipes', input: { query: 'cold noodles with peanut sauce', number: 6 } },
+            { type: 'tool_use', id: 'toolu_s6_profile', name: 'update_user_profile', input: { intolerances: ['peanut'] } },
+          ],
+          'tool_use',
+        );
+      }
+      return say('Ecco.');
     default:
       return say('Scenario sconosciuto.');
   }
@@ -151,6 +162,13 @@ describe('schede in una chat completa (finto server Claude)', () => {
     const result = await chat('cards-session-0005', 'S5 sorprendimi', 'cards-user-0002');
     assert.deepEqual(result.recipes, []);
     assert.equal(result.reply, 'Prova questa.');
+  });
+
+  test('S6: un\'allergia appena dichiarata vale già per la ricerca dello stesso turno', async () => {
+    const result = await chat('cards-session-0006', 'S6 noodles, sono allergico alle arachidi', 'cards-user-0003');
+    assert.deepEqual(result.profile.intolerances, ['peanut']);
+    assert.ok(result.recipes.length > 0);
+    assert.ok(!cardIds(result).includes(3), 'la ricetta con le arachidi non deve comparire');
   });
 
   test('le richieste hanno la forma di quelle vere', () => {

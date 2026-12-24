@@ -7,17 +7,12 @@
 //     Sopravvive tra una chat e l'altra e viene aggiornato dall'LLM tramite il
 //     tool update_user_profile.
 //
-// Tutto è salvato in un file JSON (backend/data/memory.json): semplice da
-// ispezionare e sufficiente per un progetto didattico. In produzione questo
-// modulo si sostituisce con un database mantenendo le stesse funzioni.
+// Qui ci sono le regole; dove finiscono i dati lo decide #memory-storage (vedi
+// "imports" in package.json): in locale un file JSON (storage/memoryFile.js),
+// online il database D1 di Cloudflare (cloudflare/memoryStorage.js).
 
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readUser, removeUser, writeUser } from '#memory-storage';
 import { config } from '../config.js';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const DATA_FILE = process.env.MEMORY_FILE || path.resolve(here, '../../data/memory.json');
 
 const MAX_SESSIONS_PER_USER = 30;
 // Tetto di sicurezza per il file: una chat reale non ci arriva quasi mai.
@@ -34,9 +29,6 @@ const LIST_FIELDS = [
   'notes',
 ];
 
-let state = null; // { users: { [userId]: { profile, sessions } } }
-let writeQueue = Promise.resolve();
-
 const emptyProfile = () => ({
   diet: null, // 'vegan' | 'vegetarian' | null (non ancora dichiarata)
   intolerances: [],
@@ -49,42 +41,15 @@ const emptyProfile = () => ({
 // Gli id arrivano dal browser e diventano chiavi di un oggetto: vanno validati.
 export const isValidId = (id) => typeof id === 'string' && /^[a-zA-Z0-9-]{8,64}$/.test(id);
 
-async function load() {
-  if (state) return state;
-  try {
-    state = JSON.parse(await fs.readFile(DATA_FILE, 'utf8'));
-  } catch {
-    state = { users: {} };
-  }
-  state.users ??= {};
-  return state;
-}
-
-function persist() {
-  // Le scritture sono messe in coda, così due richieste simultanee non si sovrascrivono.
-  writeQueue = writeQueue
-    .then(async () => {
-      await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
-      const tmp = DATA_FILE + '.tmp';
-      await fs.writeFile(tmp, JSON.stringify(state, null, 2), 'utf8');
-      await fs.rename(tmp, DATA_FILE);
-    })
-    .catch((err) => console.error('[memoria] salvataggio fallito:', err.message));
-  return writeQueue;
-}
-
 // Gli oggetti letti dal JSON ereditano da Object.prototype: un id come "toString"
-// supera isValidId ma non deve mai restituire un metodo al posto di un utente.
+// supera isValidId ma non deve mai restituire un metodo al posto di una chat.
 const own = (object, key) => (Object.hasOwn(object, key) ? object[key] : undefined);
 
-async function getUser(userId) {
-  const { users } = await load();
-  if (!own(users, userId)) users[userId] = { profile: emptyProfile(), sessions: {} };
-  return users[userId];
-}
+/** I dati dell'utente: { profile, sessions }. Un utente nuovo parte vuoto. */
+const getUser = async (userId) =>
+  (await readUser(userId)) ?? { profile: emptyProfile(), sessions: {} };
 
-async function getSession(userId, sessionId) {
-  const user = await getUser(userId);
+function getSession(user, sessionId) {
   if (!own(user.sessions, sessionId)) {
     const now = Date.now();
     user.sessions[sessionId] = { messages: [], recentRecipes: [], createdAt: now, updatedAt: now };
@@ -94,7 +59,7 @@ async function getSession(userId, sessionId) {
 
 /** La sessione se esiste, senza crearla (per le sole letture). */
 async function findSession(userId, sessionId) {
-  const user = own((await load()).users, userId);
+  const user = await readUser(userId);
   return (user && own(user.sessions, sessionId)) ?? null;
 }
 
@@ -116,7 +81,8 @@ const cleanList = (list) => (Array.isArray(list) ? list.map(clean).filter(Boolea
  *  - remove: voci da eliminare da qualunque lista
  */
 export async function updateProfile(userId, changes = {}) {
-  const profile = await getProfile(userId);
+  const user = await getUser(userId);
+  const { profile } = user;
 
   if (changes.diet === 'vegan' || changes.diet === 'vegetarian') {
     profile.diet = changes.diet;
@@ -134,14 +100,12 @@ export async function updateProfile(userId, changes = {}) {
     }
   }
 
-  await persist();
+  await writeUser(userId, user);
   return profile;
 }
 
 export async function resetUser(userId) {
-  const { users } = await load();
-  delete users[userId];
-  await persist();
+  await removeUser(userId);
 }
 
 // ---------- Conversazioni ----------
@@ -181,7 +145,7 @@ export async function saveTurn(
   { userText, assistantText, recipes = [], askedAt = Date.now() },
 ) {
   const user = await getUser(userId);
-  const session = await getSession(userId, sessionId);
+  const session = getSession(user, sessionId);
   const recipeIds = recipes.map((r) => r.id);
 
   session.title ||= makeTitle(userText);
@@ -205,12 +169,12 @@ export async function saveTurn(
   );
   for (const old of ids.slice(MAX_SESSIONS_PER_USER)) delete user.sessions[old];
 
-  await persist();
+  await writeUser(userId, user);
 }
 
 /** Le chat dell'utente, dalla più recente: { id, title, createdAt, updatedAt, messageCount }. */
 export async function listSessions(userId) {
-  const user = own((await load()).users, userId);
+  const user = await readUser(userId);
   if (!user) return [];
   return Object.entries(user.sessions)
     .filter(([, session]) => session.messages.length)

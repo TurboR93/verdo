@@ -9,7 +9,8 @@
     "build": "npm run build --prefix frontend",
     "ingest": "npm run ingest --prefix backend --",
     "start": "npm start --prefix backend",
-    "test": "npm test --prefix backend"
+    "test": "npm test --prefix backend",
+    "deploy": "npm run build && npx --yes wrangler@4.86.0 pages deploy --project-name=verdo --branch=main"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

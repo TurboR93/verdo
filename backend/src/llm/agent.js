@@ -155,18 +155,21 @@ export async function runChatTurn({ userId, sessionId, userText }) {
     // Il suo messaggio va rimesso in cronologia così com'è, senza modifiche.
     messages.push({ role: 'assistant', content: response.content });
 
-    const results = await Promise.all(
-      toolUses.map(async (toolUse) => {
-        console.log(`[tool] ${toolUse.name}`, JSON.stringify(toolUse.input));
-        const { content, isError } = await executeTool(toolUse.name, toolUse.input, ctx);
-        return {
-          type: 'tool_result',
-          tool_use_id: toolUse.id,
-          content,
-          ...(isError && { is_error: true }),
-        };
-      }),
-    );
+    // Uno alla volta, e prima gli aggiornamenti del profilo: un'allergia appena
+    // dichiarata deve valere anche per la ricerca chiesta nello stesso momento.
+    const isUpdate = (toolUse) => toolUse.name === 'update_user_profile';
+    const ordered = [...toolUses.filter(isUpdate), ...toolUses.filter((t) => !isUpdate(t))];
+    const results = [];
+    for (const toolUse of ordered) {
+      console.log(`[tool] ${toolUse.name}`, JSON.stringify(toolUse.input));
+      const { content, isError } = await executeTool(toolUse.name, toolUse.input, ctx);
+      results.push({
+        type: 'tool_result',
+        tool_use_id: toolUse.id,
+        content,
+        ...(isError && { is_error: true }),
+      });
+    }
 
     // Tutti i risultati tornano al modello in un unico messaggio.
     messages.push({ role: 'user', content: results });

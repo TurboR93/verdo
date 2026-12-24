@@ -6,7 +6,7 @@
 //    continua a conversare, e chiama search_recipes solo quando ha abbastanza dati.
 //  - executeTool: il codice che gira sul nostro server quando il modello chiama un tool.
 
-import { embedOne } from './embeddings.js';
+import { embedOne } from '#embedder';
 import { count, getRecipe, search } from './vectorStore.js';
 import { getProfile, updateProfile } from '../memory/store.js';
 

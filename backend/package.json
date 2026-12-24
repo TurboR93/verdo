@@ -3,12 +3,27 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#embedder": {
+      "workerd": "./src/cloudflare/embeddings.js",
+      "default": "./src/rag/embeddings.js"
+    },
+    "#memory-storage": {
+      "workerd": "./src/cloudflare/memoryStorage.js",
+      "default": "./src/storage/memoryFile.js"
+    },
+    "#recipes-storage": {
+      "workerd": "./src/cloudflare/recipesStorage.js",
+      "default": "./src/storage/recipesFile.js"
+    }
+  },
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "ingest": "node src/scripts/ingest.js",
     "prepare-model": "node src/scripts/prepareModel.js",
-    "test": "node --test --test-concurrency=1 --test-reporter=spec test/*.test.js"
+    "test": "node --test --test-concurrency=1 --test-reporter=spec test/*.test.js",
+    "embed-cloudflare": "node src/scripts/embedCloudflare.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",
