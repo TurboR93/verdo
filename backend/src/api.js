@@ -120,6 +120,8 @@ async function forget({ params: { userId } }) {
 }
 
 export const routes = [
+  // Online ci si arriva solo con la password giusta (cloudflare/access.js); in locale è libero.
+  { method: 'GET', path: '/api/access', handler: async () => ({ data: { ok: true } }) },
   { method: 'GET', path: '/api/health', handler: health },
   { method: 'POST', path: '/api/chat', handler: chat },
   { method: 'GET', path: '/api/sessions/:userId', handler: sessions },

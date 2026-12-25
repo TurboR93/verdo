@@ -4,7 +4,7 @@ Chatbot che suggerisce ricette **plant-based** su misura. Un LLM conversa con l'
 gusti e vincoli, cerca le ricette più pertinenti in una **RAG** costruita a partire dalle
 [API Spoonacular](https://spoonacular.com/food-api) e le descrive in modo invitante.
 
-**Provalo online: https://verdo.pages.dev**
+**Provalo online: https://verdo.pages.dev** (demo con password, su richiesta)
 
 ## Avvio in locale
 
@@ -39,7 +39,7 @@ download a volte si interrompe: il server riprova da solo. Per scaricarlo in ant
 | System prompt | `backend/src/llm/systemPrompt.js` | Ruolo, struttura dei dati, quando cercare, istruzioni di comportamento |
 | RAG | `backend/src/rag/` | Ingest da Spoonacular, embedding, database vettoriale, tool dell'LLM |
 | Sistema di memoria | `backend/src/memory/store.js` | Chat salvate e riapribili + profilo utente a lungo termine |
-| Test | `backend/test/` | 93 controlli automatici, senza chiavi (vedi sotto) |
+| Test | `backend/test/` | 96 controlli automatici, senza chiavi (vedi sotto) |
 | Deploy | `functions/`, `wrangler.toml` | Online su Cloudflare Pages: https://verdo.pages.dev |
 | Presentazione | [`docs/Presentazione_Verdo.pdf`](docs/Presentazione_Verdo.pdf) | PDF con le motivazioni delle scelte |
 
@@ -146,7 +146,7 @@ chat.
 npm test
 ```
 
-Sono 93 controlli e girano in un paio di secondi. Non servono chiavi e non si spende niente: i test
+Sono 96 controlli e girano in un paio di secondi. Non servono chiavi e non si spende niente: i test
 usano file temporanei e ricette di prova, e non leggono le chiavi di `backend/.env`. Al posto
 dell'API di Claude risponde un finto server locale con risposte preparate. I file sono in
 `backend/test/`:
@@ -156,7 +156,7 @@ dell'API di Claude risponde un finto server locale con risposte preparate. I fil
 | `rag.test.js` | Ricerca semantica, filtri (tempo, ingredienti esclusi, allergie del profilo), errori dei tool, profilo, chat salvate (storico completo, titolo, elenco) |
 | `filters.test.js` | Parole da evitare ("egg" esclude le uova ma non le melanzane) e sinonimi ("coriander" trova "cilantro"), scarto delle ricette non vegane, tempi segnaposto di Spoonacular |
 | `cards.test.js` | Schede ricetta: in una chat completa compaiono solo le ricette proposte dal modello, e la chat riaperta le mostra uguali; un'allergia appena dichiarata vale già per la ricerca dello stesso turno |
-| `cloudflare.test.js` | Le parti usate solo online: tetto giornaliero ai messaggi, un vettore per ogni ricetta |
+| `cloudflare.test.js` | Le parti usate solo online: password, tetto giornaliero ai messaggi, un vettore per ogni ricetta |
 | `api.test.js` | Il server vero su una porta libera: validazioni, messaggi d'errore, memoria, chat salvate (anche nel formato precedente) |
 
 Serve il modello di embedding: se non è ancora in cache, il primo `npm test` lo scarica, riprovando
@@ -184,9 +184,12 @@ npm run deploy
 Per pubblicarne una copia su un altro account servono, una volta sola: `npx wrangler@4.86.0 login`, il
 progetto (`pages project create verdo`), il database (`d1 create verdo-db`, con l'id da scrivere in
 `wrangler.toml`, poi `d1 migrations apply verdo-db --remote`) e la chiave Claude
-(`pages secret put ANTHROPIC_API_KEY`).
+(`pages secret put ANTHROPIC_API_KEY`, e se serve `ACCESS_PASSWORD`).
 
-- **Costi.** Il link è pubblico e ogni messaggio si paga con la chiave del progetto. Online il modello è
+- **Accesso.** La demo chiede una password (segreto `ACCESS_PASSWORD`), controllata dal server su ogni chiamata;
+  dopo 10 tentativi sbagliati si riprova il giorno dopo. Con `https://verdo.pages.dev/#password` si entra
+  direttamente. In locale, o se il segreto non è impostato, l'accesso è libero.
+- **Costi.** Il sito è raggiungibile da tutti e ogni messaggio si paga con la chiave del progetto. Online il modello è
   Claude Haiku 5.5 e c'è un tetto di 15 messaggi al giorno per visitatore e 300 in totale (valori in
   `wrangler.toml`). Conviene anche un limite di spesa nella console Anthropic.
 - **Motori di ricerca.** La demo non è indicizzata (`noindex` in `frontend/index.html` e `frontend/public/_headers`).

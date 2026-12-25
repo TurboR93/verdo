@@ -1,6 +1,7 @@
 // Il backend su Cloudflare Pages: le stesse rotte che in locale pubblica Express.
 
 import { routes } from '../../backend/src/api.js';
+import { checkPassword } from '../../backend/src/cloudflare/access.js';
 import { overDailyLimit } from '../../backend/src/cloudflare/dailyLimit.js';
 
 const MAX_BODY = 50_000;
@@ -14,6 +15,15 @@ const table = routes.map(({ method, path, handler }) => ({
 const error = (status, message) => Response.json({ error: message }, { status });
 
 export async function onRequest({ request, env }) {
+  // Prima di tutto la password: senza, nessun endpoint risponde.
+  try {
+    const refused = await checkPassword(request, env);
+    if (refused) return error(refused.status, refused.error);
+  } catch (err) {
+    console.error('[accesso]', err);
+    return error(500, 'Errore interno del server.');
+  }
+
   const { pathname } = new URL(request.url);
   const route = table.find((r) => r.method === request.method && r.pattern.test(pathname));
   if (!route) return error(404, 'Endpoint inesistente.');

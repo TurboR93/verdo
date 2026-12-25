@@ -3,6 +3,8 @@
 const USER_KEY = 'verdo.userId';
 const SESSION_KEY = 'verdo.sessionId';
 
+const PASSWORD_KEY = 'verdo.password';
+
 const newId = () => crypto.randomUUID();
 
 function readStored(key) {
@@ -34,10 +36,35 @@ export const setSessionId = (id) => store(SESSION_KEY, id);
 /** Id per una chat nuova, che diventa quella in corso. */
 export const newSessionId = () => store(SESSION_KEY, newId());
 
-async function request(path, options) {
+// La password della demo online: arriva dal link (https://…/#password) oppure è quella
+// già usata su questo browser. La parte dopo # non viene mai inviata al server.
+function passwordFromLink() {
+  const match = window.location.hash.match(/^#([a-z]{6})$/i);
+  if (match) window.history.replaceState(null, '', window.location.pathname);
+  return match?.[1];
+}
+
+let password = passwordFromLink() ?? readStored(PASSWORD_KEY) ?? '';
+
+export const hasPassword = () => Boolean(password);
+
+/** Chiede al server se si può entrare, con la password indicata o con quella già nota. */
+export async function checkAccess(newPassword = password) {
+  password = newPassword.trim();
+  await request('/api/access');
+  if (password) store(PASSWORD_KEY, password);
+}
+
+async function request(path, options = {}) {
   let res;
   try {
-    res = await fetch(path, options);
+    res = await fetch(path, {
+      ...options,
+      headers: {
+        ...options.headers,
+        ...(password && { 'x-verdo-password': encodeURIComponent(password) }),
+      },
+    });
   } catch {
     throw new Error('Il server non risponde. È avviato il backend?');
   }

@@ -28,6 +28,38 @@ button { font: inherit; cursor: pointer; }
   height: 100%;
 }
 
+/* ---------- Ingresso con password ---------- */
+
+.gate { display: grid; place-items: center; height: 100%; padding: 20px; }
+
+.gate form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(360px, 100%);
+  padding: 28px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.gate label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; }
+
+.gate input {
+  padding: 12px 16px;
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: 0.12em;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  outline: none;
+}
+
+.gate input:focus { border-color: var(--green); }
+.gate-error { margin: 0; font-size: 14px; color: var(--error-ink); }
+
 /* ---------- Colonna laterale ---------- */
 
 .sidebar {

@@ -2,6 +2,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { checkPassword } from '../src/cloudflare/access.js';
 import { overDailyLimit, visitorNetwork } from '../src/cloudflare/dailyLimit.js';
 import { embedWith } from '../src/cloudflare/embedWith.js';
 
@@ -14,6 +15,7 @@ function fakeDb() {
     bind: (...values) => statement(sql, values),
     first: async () => {
       const key = args.join(' ');
+      if (sql.startsWith('SELECT')) return rows.get(key) ?? null;
       rows.set(key, (rows.get(key) ?? 0) + 1);
       return rows.get(key);
     },
@@ -60,6 +62,38 @@ describe('tetto giornaliero ai messaggi', () => {
     const keys = [...env.DB.rows.keys()];
     assert.equal(keys.length, 2);
     assert.ok(keys.every((key) => !key.includes('1.1.1.1') && !key.startsWith('2020')));
+  });
+});
+
+describe('password della demo', () => {
+  const ask = (env, password, ip = '1.1.1.1') =>
+    checkPassword(
+      new Request('https://verdo.test/api/access', {
+        headers: { 'cf-connecting-ip': ip, ...(password && { 'x-verdo-password': password }) },
+      }),
+      env,
+    );
+
+  test('entra solo chi ha la password giusta, anche scritta in maiuscolo', async () => {
+    const env = { DB: fakeDb(), ACCESS_PASSWORD: 'abcdef' };
+    assert.equal((await ask(env)).status, 401);
+    assert.equal((await ask(env, 'abcdeg')).status, 401);
+    assert.equal(await ask(env, 'abcdef'), null);
+    assert.equal(await ask(env, 'ABCDEF'), null);
+  });
+
+  test('dopo 10 errori non entra più nemmeno con quella giusta, gli altri sì', async () => {
+    const env = { DB: fakeDb(), ACCESS_PASSWORD: 'abcdef' };
+    for (let i = 0; i < 10; i++) assert.equal((await ask(env, 'zzzzzz')).status, 401);
+    assert.equal((await ask(env, 'abcdef')).status, 429);
+    assert.equal(await ask(env, 'abcdef', '2.2.2.2'), null);
+  });
+
+  test('chi non scrive niente non consuma tentativi; senza segreto l\'accesso è libero', async () => {
+    const env = { DB: fakeDb(), ACCESS_PASSWORD: 'abcdef' };
+    for (let i = 0; i < 12; i++) await ask(env);
+    assert.equal(await ask(env, 'abcdef'), null);
+    assert.equal(await ask({ DB: fakeDb() }), null);
   });
 });
 

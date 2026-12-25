@@ -1,7 +1,9 @@
 // Il link è pubblico e ogni messaggio si paga: qui si mette un tetto giornaliero ai
 // messaggi, per visitatore e in totale (i valori sono in wrangler.toml).
 
-const countUse = (db, day, who) =>
+export const today = () => new Date().toISOString().slice(0, 10);
+
+export const countUse = (db, day, who) =>
   db
     .prepare(
       'INSERT INTO usage (day, who, messages) VALUES (?, ?, 1) ' +
@@ -11,7 +13,7 @@ const countUse = (db, day, who) =>
     .first('messages');
 
 // L'indirizzo IP non viene salvato: solo un'impronta che cambia ogni giorno.
-async function fingerprint(text) {
+export async function fingerprint(text) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
@@ -29,10 +31,13 @@ export function visitorNetwork(ip) {
   return [...left, ...zeros, ...right].slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':');
 }
 
+export const visitorId = (request, day) =>
+  fingerprint(`${day} ${visitorNetwork(request.headers.get('cf-connecting-ip'))}`);
+
 /** Conta un messaggio. Ritorna il testo da mostrare se il tetto è superato, altrimenti null. */
 export async function overDailyLimit(request, env) {
-  const day = new Date().toISOString().slice(0, 10);
-  const visitor = await fingerprint(`${day} ${visitorNetwork(request.headers.get('cf-connecting-ip'))}`);
+  const day = today();
+  const visitor = await visitorId(request, day);
 
   if ((await countUse(env.DB, day, visitor)) > Number(env.MAX_MESSAGES_PER_VISITOR)) {
     return 'Per oggi hai raggiunto il numero massimo di messaggi: torna domani!';
